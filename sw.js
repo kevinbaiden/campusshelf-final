@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campusshelf-v2';
+const CACHE_NAME = 'campusshelf-v3';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

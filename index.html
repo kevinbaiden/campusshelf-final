@@ -28,6 +28,11 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
@@ -45,6 +50,7 @@
       background-color: var(--primary);
       border-bottom: 3px solid var(--accent);
       box-shadow: 0 4px 14px rgba(31, 26, 23, 0.14);
+      width: 100%;
     }
 
     header {
@@ -139,7 +145,7 @@
       display: block;
     }
 
-    .view-panel { display: none; }
+    .view-panel { display: none; width: 100%; min-width: 0; }
     .view-panel.active { display: block; }
 
     .card {
@@ -148,6 +154,8 @@
       border-radius: var(--radius);
       padding: 1.4rem;
       box-shadow: 0 2px 10px rgba(31, 26, 23, 0.04);
+      width: 100%;
+      min-width: 0;
     }
 
     .card.waitlist-card { border-left: 4px solid var(--accent); }
@@ -185,13 +193,15 @@
       border-color: var(--primary);
     }
 
-    form { display: grid; gap: 0.8rem; }
-    .row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; }
+    form { display: grid; gap: 0.8rem; width: 100%; min-width: 0; }
+    .row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; width: 100%; min-width: 0; }
+    .row-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; width: 100%; min-width: 0; }
 
-    label { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; color: var(--primary); }
+    label { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; color: var(--primary); min-width: 0; }
 
     input, select {
       width: 100%;
+      max-width: 100%;
       padding: 0.68rem 0.82rem;
       border: 1px solid var(--sand);
       border-radius: 8px;
@@ -241,7 +251,7 @@
 
     .preview-img {
       width: 100%;
-      max-height: 220px;
+      height: 150px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--sand);
@@ -257,7 +267,7 @@
       align-items: center;
       justify-content: space-between;
     }
-    .toolbar-left { display: flex; gap: 0.6rem; flex-wrap: wrap; flex: 1; }
+    .toolbar-left { display: flex; gap: 0.6rem; flex-wrap: wrap; flex: 1; min-width: 0; }
     .toolbar-left input, .toolbar-left select { max-width: 240px; }
 
     .catalog-grid {
@@ -273,10 +283,11 @@
       background-color: var(--bg);
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .book-cover {
-      height: 155px;
+      height: 165px;
       background-color: var(--primary);
       color: var(--bg);
       display: flex;
@@ -286,7 +297,26 @@
       padding: 0.75rem;
       font-weight: 700;
     }
-    .book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px; }
+
+    .thumb-strip {
+      display: flex;
+      gap: 0.35rem;
+      padding: 0.45rem 0.9rem 0;
+      background-color: var(--bg);
+    }
+
+    .thumb-img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid var(--sand);
+      cursor: pointer;
+    }
+    .thumb-img.active {
+      border-color: var(--accent);
+    }
 
     .book-body { padding: 0.9rem; display: grid; gap: 0.35rem; flex: 1; }
     .book-price { font-weight: 700; color: var(--accent-hover); font-size: 1.05rem; }
@@ -321,7 +351,7 @@
     .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
     .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin-top: 0.2rem; }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--sand); }
     th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
@@ -418,7 +448,7 @@
         <div class="toolbar">
           <div>
             <h2>Live Campus Catalog</h2>
-            <p class="sub" style="margin-bottom: 0;">Browse, buy with escrow, or propose a swap.</p>
+            <p class="sub" style="margin-bottom: 0;">Browse, inspect all 3 photos, buy with escrow, or propose a swap.</p>
           </div>
           <div class="toolbar-left">
             <input type="search" id="search-input" placeholder="Search title or subject..." />
@@ -472,7 +502,7 @@
 
       <div id="sell-content" class="card hidden">
         <h2>List a Textbook</h2>
-        <p class="sub">Photos are automatically compressed before upload to save data.</p>
+        <p class="sub">Upload 3 photos (Front Cover, Insides, Spine). Photos are compressed automatically to save data.</p>
         <form id="sell-form">
           <div class="row-2">
             <label>Title <input type="text" id="book-title" required placeholder="Principles of Economics" /></label>
@@ -490,11 +520,28 @@
               </select>
             </label>
           </div>
-          <label>
-            Cover Photo (gallery or camera)
-            <input type="file" id="book-photo" accept="image/*" capture="environment" />
-          </label>
-          <img id="photo-preview" class="preview-img" alt="Selected cover preview" />
+
+          <div class="row-3">
+            <label>
+              1. Front Cover (Face)
+              <input type="file" id="book-photo-front" accept="image/*" capture="environment" required />
+            </label>
+            <label>
+              2. Insides (Pages / Notes)
+              <input type="file" id="book-photo-inside" accept="image/*" capture="environment" />
+            </label>
+            <label>
+              3. Spine (Binding)
+              <input type="file" id="book-photo-spine" accept="image/*" capture="environment" />
+            </label>
+          </div>
+
+          <div class="row-3" id="photo-previews">
+            <img id="preview-front" class="preview-img" alt="Front cover preview" />
+            <img id="preview-inside" class="preview-img" alt="Inside pages preview" />
+            <img id="preview-spine" class="preview-img" alt="Spine preview" />
+          </div>
+
           <button type="submit" id="sell-submit" class="btn btn-primary">Publish Listing</button>
         </form>
         <div id="sell-message" class="message"></div>
@@ -730,8 +777,12 @@
     const navAccount = document.getElementById('nav-account');
     const wantedForm = document.getElementById('wanted-form');
     const catalogGrid = document.getElementById('catalog-grid');
-    const photoInput = document.getElementById('book-photo');
-    const photoPreview = document.getElementById('photo-preview');
+
+    const photoSlots = [
+      { inputId: 'book-photo-front', previewId: 'preview-front', tag: 'front' },
+      { inputId: 'book-photo-inside', previewId: 'preview-inside', tag: 'inside' },
+      { inputId: 'book-photo-spine', previewId: 'preview-spine', tag: 'spine' }
+    ];
 
     let currentUser = null;
     let isAdminUser = false;
@@ -880,12 +931,10 @@
 
       const signedIn = Boolean(currentUser);
 
-      // Account / Profile toggle
       authSection.classList.toggle('hidden', signedIn);
       profileSection.classList.toggle('hidden', !signedIn);
       navAccount.textContent = signedIn ? 'Account' : 'Sign In';
 
-      // Protected view gates
       document.getElementById('sell-guest-gate').classList.toggle('hidden', signedIn);
       document.getElementById('sell-content').classList.toggle('hidden', !signedIn);
       document.getElementById('swaps-guest-gate').classList.toggle('hidden', signedIn);
@@ -894,7 +943,6 @@
       document.getElementById('escrow-content').classList.toggle('hidden', !signedIn);
       wantedForm.classList.toggle('hidden', !signedIn);
 
-      // Admin nav & role badge
       navAdmin.classList.toggle('hidden', !isAdminUser);
       roleBadge.classList.toggle('hidden', !signedIn);
       if (signedIn) {
@@ -962,15 +1010,20 @@
       await loadWaitlistAdmin();
     });
 
-    // Image preview + compression
-    photoInput.addEventListener('change', () => {
-      const file = photoInput.files?.[0];
-      if (!file) {
-        photoPreview.classList.remove('show');
-        return;
-      }
-      photoPreview.src = URL.createObjectURL(file);
-      photoPreview.classList.add('show');
+    // 3-photo previews
+    photoSlots.forEach(({ inputId, previewId }) => {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) {
+          preview.classList.remove('show');
+          preview.removeAttribute('src');
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.classList.add('show');
+      });
     });
 
     function compressImage(file, maxWidth = 900, quality = 0.75) {
@@ -996,7 +1049,19 @@
       });
     }
 
-    // Publish listing
+    async function uploadBookSlot(file, tag) {
+      const blob = await compressImage(file);
+      const path = `${currentUser.id}/${Date.now()}-${tag}-${Math.random().toString(36).slice(2)}.jpg`;
+      const { error: upErr } = await supabaseClient.storage
+        .from(BUCKET)
+        .upload(path, blob, { contentType: 'image/jpeg' });
+      if (upErr) throw upErr;
+
+      const { data: pub } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+      return pub.publicUrl;
+    }
+
+    // Publish listing with up to 3 photos
     document.getElementById('sell-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const sellMsg = document.getElementById('sell-message');
@@ -1004,22 +1069,16 @@
       if (!currentUser) return showMsg(sellMsg, 'Log in first.', 'err');
 
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Uploading...';
+      submitBtn.textContent = 'Uploading photos...';
 
       try {
-        let imageUrl = null;
-        const file = photoInput.files?.[0];
-
-        if (file) {
-          const blob = await compressImage(file);
-          const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
-          const { error: upErr } = await supabaseClient.storage
-            .from(BUCKET)
-            .upload(path, blob, { contentType: 'image/jpeg' });
-          if (upErr) throw upErr;
-
-          const { data: pub } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
-          imageUrl = pub.publicUrl;
+        const galleryUrls = [];
+        for (const { inputId, tag } of photoSlots) {
+          const file = document.getElementById(inputId).files?.[0];
+          if (file) {
+            const url = await uploadBookSlot(file, tag);
+            galleryUrls.push(url);
+          }
         }
 
         const sellerName = currentUser.user_metadata?.full_name || currentUser.email;
@@ -1029,7 +1088,8 @@
           subject: document.getElementById('book-subject').value.trim() || null,
           price: Number(document.getElementById('book-price').value),
           condition: document.getElementById('book-condition').value,
-          image_url: imageUrl,
+          image_url: galleryUrls[0] || null,
+          gallery_urls: galleryUrls,
           seller_id: currentUser.id,
           seller_name: sellerName
         };
@@ -1038,8 +1098,13 @@
         if (insErr) throw insErr;
 
         e.target.reset();
-        photoPreview.classList.remove('show');
-        showMsg(sellMsg, 'Listing published! Check the Catalog tab.', 'ok');
+        photoSlots.forEach(({ previewId }) => {
+          const img = document.getElementById(previewId);
+          img.classList.remove('show');
+          img.removeAttribute('src');
+        });
+
+        showMsg(sellMsg, `Listing published with ${galleryUrls.length} photo(s)! Check the Catalog tab.`, 'ok');
         await loadBooks();
       } catch (err) {
         showMsg(sellMsg, err.message || 'Failed to publish listing.', 'err');
@@ -1070,6 +1135,20 @@
       renderCatalog();
     }
 
+    window.switchBookPhoto = function (bookId, index) {
+      const book = allBooks.find((b) => b.id === bookId);
+      const photos = Array.isArray(book?.gallery_urls) && book.gallery_urls.length
+        ? book.gallery_urls
+        : (book?.image_url ? [book.image_url] : []);
+      const coverEl = document.getElementById(`cover-${bookId}`);
+      if (coverEl && photos[index]) {
+        coverEl.innerHTML = `<img src="${escapeHtml(photos[index])}" alt="${escapeHtml(book.title)}" />`;
+      }
+      document.querySelectorAll(`[data-thumb-book="${bookId}"]`).forEach((img, idx) => {
+        img.classList.toggle('active', idx === index);
+      });
+    };
+
     function renderCatalog() {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const cond = document.getElementById('condition-filter').value;
@@ -1088,13 +1167,32 @@
       catalogGrid.innerHTML = filtered.map((b) => {
         const canDelete = (currentUser && b.seller_id === currentUser.id) || isAdminUser;
         const canInteract = currentUser && b.seller_id !== currentUser.id;
+        const photos = Array.isArray(b.gallery_urls) && b.gallery_urls.length
+          ? b.gallery_urls
+          : (b.image_url ? [b.image_url] : []);
+        const mainPhoto = photos[0] || null;
+        const thumbsHtml = photos.length > 1
+          ? `<div class="thumb-strip">
+              ${photos.map((url, idx) => `
+                <img
+                  src="${escapeHtml(url)}"
+                  alt="${escapeHtml(b.title)} photo ${idx + 1}"
+                  data-thumb-book="${b.id}"
+                  class="thumb-img ${idx === 0 ? 'active' : ''}"
+                  onclick="switchBookPhoto('${b.id}', ${idx})"
+                />
+              `).join('')}
+            </div>`
+          : '';
+
         return `
           <article class="book-card">
-            <div class="book-cover">
-              ${b.image_url
-                ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.title)}" />`
+            <div class="book-cover" id="cover-${b.id}">
+              ${mainPhoto
+                ? `<img src="${escapeHtml(mainPhoto)}" alt="${escapeHtml(b.title)}" />`
                 : `<span>${escapeHtml(b.title)}</span>`}
             </div>
+            ${thumbsHtml}
             <div class="book-body">
               <strong>${escapeHtml(b.title)}</strong>
               <div class="book-meta">${escapeHtml(b.subject || 'General')} · ${escapeHtml(b.condition || 'Good')}</div>
