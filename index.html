@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1F1A17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>CampusShelf — Student Textbook Exchange</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #F5F0EB;
+      --surface: #FFFFFF;
+      --sand: #E7DFD5;
+      --primary: #1F1A17;
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --text: #1F1A17;
+      --muted: #5C534D;
+      --err: #B91C1C;
+      --ok: #15803D;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Snappy Splash Overlay */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: var(--primary);
+      color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+
+    #splash-screen.hide {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-mark {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 1.5rem;
+      letter-spacing: -0.03em;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      animation: splashPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      animation: splashFadeUp 0.36s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .splash-title em { color: var(--accent); font-style: italic; }
+
+    .splash-bar {
+      width: 110px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(231, 223, 213, 0.2);
+      overflow: hidden;
+      margin-top: 0.25rem;
+    }
+    .splash-bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      animation: splashSweep 0.65s ease-in-out infinite alternate;
+    }
+
+    /* Sticky Top Header + Navigation */
+    .top-chrome {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--primary);
+      border-bottom: 3px solid var(--accent);
+      box-shadow: 0 4px 14px rgba(31, 26, 23, 0.14);
+      width: 100%;
+    }
+
+    header {
+      color: var(--bg);
+      padding: 0.85rem 1.25rem 0.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .brand { font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+    .brand em { color: var(--accent); font-style: italic; }
+
+    .header-right { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+
+    .status-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.14);
+      color: var(--bg);
+    }
+    .status-pill.connected { background-color: var(--accent); color: #FFFFFF; }
+    .status-pill.error { background-color: var(--err); color: #FFFFFF; }
+
+    .role-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid var(--accent);
+    }
+
+    .top-nav {
+      display: flex;
+      gap: 0.35rem;
+      overflow-x: auto;
+      padding: 0.35rem 1.25rem 0.65rem;
+      max-width: 1040px;
+      margin: 0 auto;
+      scrollbar-width: none;
+    }
+    .top-nav::-webkit-scrollbar { display: none; }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--sand);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+    }
+    .nav-btn.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .error-banner {
+      background-color: #FEE2E2;
+      color: #991B1B;
+      border-bottom: 1px solid #FCA5A5;
+      padding: 0.65rem 1.5rem;
+      font-size: 0.88rem;
+      text-align: center;
+      display: none;
+    }
+    .error-banner.show { display: block; }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 2.25rem;
+      display: block;
+    }
+
+    .view-panel { display: none; width: 100%; min-width: 0; }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .view-panel.active {
+      display: block;
+      animation: viewEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--sand);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      box-shadow: 0 2px 10px rgba(31, 26, 23, 0.04);
+      width: 100%;
+      min-width: 0;
+    }
+
+    .card.waitlist-card { border-left: 4px solid var(--accent); }
+    .card.admin-card { border-left: 4px solid var(--primary); }
+    .card.swaps-card { border-left: 4px solid var(--accent-hover); }
+    .card.escrow-card { border-left: 4px solid #1F1A17; }
+    .card.wanted-card { border-left: 4px solid #78716C; }
+
+    h1, h2 { color: var(--primary); margin-bottom: 0.35rem; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.15rem; }
+    p.sub { color: var(--muted); font-size: 0.92rem; margin-bottom: 1rem; }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--sand);
+      padding-bottom: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--sand);
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background-color: var(--primary);
+      color: var(--bg);
+      border-color: var(--primary);
+    }
+
+    form { display: grid; gap: 0.8rem; width: 100%; min-width: 0; }
+    .row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; width: 100%; min-width: 0; }
+    .row-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; width: 100%; min-width: 0; }
+
+    label { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; color: var(--primary); min-width: 0; }
+
+    input, select {
+      width: 100%;
+      max-width: 100%;
+      padding: 0.68rem 0.82rem;
+      border: 1px solid var(--sand);
+      border-radius: 8px;
+      font-size: 0.94rem;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrap input { padding-right: 4rem; }
+    .pw-toggle {
+      position: absolute;
+      right: 0.45rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.3rem 0.45rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .pw-toggle:hover { color: var(--primary); background: var(--sand); }
+
+    .field-hint {
+      font-size: 0.76rem;
+      font-weight: 500;
+      min-height: 1rem;
+      color: var(--muted);
+    }
+    .field-hint.ok { color: var(--ok); }
+    .field-hint.err { color: var(--err); }
+
+    .btn {
+      padding: 0.72rem 1.05rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+    .btn-primary { background-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-secondary { background-color: var(--primary); color: var(--bg); }
+    .btn-outline { background-color: transparent; border: 1px solid var(--sand); color: var(--primary); }
+    .btn-danger { background-color: #FEE2E2; color: #991B1B; padding: 0.45rem 0.7rem; font-size: 0.8rem; }
+    .btn-swap {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid var(--accent);
+      padding: 0.45rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .btn-buy {
+      background-color: var(--primary);
+      color: var(--bg);
+      padding: 0.45rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .btn-copy {
+      background-color: var(--surface);
+      color: var(--primary);
+      border: 1px solid var(--sand);
+      padding: 0.22rem 0.5rem;
+      font-size: 0.72rem;
+      border-radius: 6px;
+      margin-left: 0.35rem;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn-copy:hover { border-color: var(--accent); color: var(--accent-hover); }
+
+    .nav-btn:active,
+    .btn:active,
+    .btn-copy:active { transform: scale(0.97); }
+
+    .code-chip {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px dashed var(--accent);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--sand);
+      display: none;
+    }
+    .preview-img.show { display: block; }
+
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.65rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-left { display: flex; gap: 0.55rem; flex-wrap: wrap; flex: 1; min-width: 0; }
+    .toolbar-left input { max-width: 220px; }
+    .toolbar-left select { max-width: 170px; }
+
+    .chip-row {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.15rem 0 0.75rem;
+      margin-bottom: 0.5rem;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      background-color: var(--bg);
+      border: 1px solid var(--sand);
+      color: var(--primary);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .filter-chip:active { transform: scale(0.96); }
+    .filter-chip.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+
+    .book-card {
+      border: 1px solid var(--sand);
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+
+    .book-cover {
+      position: relative;
+      height: 165px;
+      background-color: var(--primary);
+      color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px; }
+
+    .sold-ribbon {
+      position: absolute;
+      top: 0.55rem;
+      left: 0.55rem;
+      background-color: var(--primary);
+      color: #FEF3C7;
+      border: 1px solid var(--accent);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .save-btn {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      background: rgba(31, 26, 23, 0.76);
+      color: var(--bg);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 0.24rem 0.6rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .save-btn.saved {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .thumb-strip {
+      display: flex;
+      gap: 0.35rem;
+      padding: 0.45rem 0.9rem 0;
+      background-color: var(--bg);
+    }
+
+    .thumb-img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid var(--sand);
+      cursor: pointer;
+    }
+    .thumb-img.active { border-color: var(--accent); }
+
+    .book-body { padding: 0.9rem; display: grid; gap: 0.35rem; flex: 1; }
+    .book-price { font-weight: 700; color: var(--accent-hover); font-size: 1.05rem; }
+    .book-meta { font-size: 0.82rem; color: var(--muted); }
+    .book-actions { margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+    .empty-state {
+      text-align: center;
+      padding: 1.6rem 1rem;
+      border: 1px dashed var(--sand);
+      border-radius: 10px;
+      background: var(--bg);
+      grid-column: 1 / -1;
+    }
+
+    .wanted-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
+    .wanted-item {
+      border: 1px solid var(--sand);
+      border-radius: 10px;
+      background-color: var(--bg);
+      padding: 0.9rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .stat-box {
+      background-color: var(--bg);
+      border: 1px solid var(--sand);
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin-top: 0.2rem; }
+
+    .table-wrap { overflow-x: auto; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--sand); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+
+    .pill-wave, .pill-status {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    .pill-wave.first, .pill-status.pending, .pill-status.pending_meetup { background-color: #FEF3C7; color: #92400E; }
+    .pill-status.accepted, .pill-status.completed { background-color: #DCFCE7; color: #166534; }
+    .pill-wave.second, .pill-status.declined, .pill-status.cancelled { background-color: var(--sand); color: var(--muted); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 26, 23, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--sand);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 12px 32px rgba(31, 26, 23, 0.22);
+    }
+
+    /* Full-Screen Photo Lightbox */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(17, 13, 11, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      gap: 0.85rem;
+    }
+    .lightbox-backdrop.show { display: flex; }
+
+    .lightbox-stage {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      max-height: 75vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--bg);
+      font-size: 0.9rem;
+    }
+
+    .lightbox-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 0.45rem 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lightbox-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* Floating Toast Notifications */
+    #toast-container {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 95;
+      display: grid;
+      gap: 0.5rem;
+      max-width: min(340px, calc(100vw - 2rem));
+      pointer-events: none;
+    }
+
+    .toast {
+      background-color: var(--primary);
+      color: var(--bg);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.72rem 0.95rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(31, 26, 23, 0.28);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-left-color: var(--err); }
+
+    .profile-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .empty-gate { text-align: center; padding: 2rem 1rem; }
+
+    .message {
+      margin-top: 0.75rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .message.show { display: block; }
+    .message.ok { background-color: #DCFCE7; color: #166534; }
+    .message.err { background-color: #FEE2E2; color: #991B1B; }
+
+    .hidden { display: none !important; }
+    footer { text-align: center; padding: 1rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--sand); }
+
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.84); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes splashFadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes splashSweep {
+      from { transform: translateX(-10%); }
+      to { transform: translateX(135%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #splash-screen, .splash-mark, .splash-title, .splash-bar::after, .view-panel.active, .toast {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash-screen" aria-hidden="true">
+    <div class="splash-mark">CS</div>
+    <div class="splash-title">Campus<em>Shelf</em></div>
+    <div class="splash-bar"></div>
+  </div>
+
+  <div class="top-chrome">
+    <header>
+      <div class="brand" id="brand-home">Campus<em>Shelf</em></div>
+      <div class="header-right">
+        <span id="role-badge" class="role-badge hidden">student</span>
+        <div id="db-status" class="status-pill">Connecting...</div>
+      </div>
+    </header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" data-view="catalog">Catalog</button>
+      <button type="button" class="nav-btn" data-view="wanted">Wanted</button>
+      <button type="button" class="nav-btn" data-view="sell">Sell</button>
+      <button type="button" class="nav-btn" data-view="swaps">Swaps</button>
+      <button type="button" class="nav-btn" data-view="escrow">Escrow</button>
+      <button type="button" class="nav-btn" data-view="waitlist">Waitlist</button>
+      <button type="button" class="nav-btn hidden" id="nav-admin" data-view="admin">Admin</button>
+      <button type="button" class="nav-btn" id="nav-account" data-view="account">Sign In</button>
+    </nav>
+  </div>
+
+  <div id="error-banner" class="error-banner"></div>
+
+  <main>
+    <!-- VIEW 1: CATALOG -->
+    <section id="view-catalog" class="view-panel active">
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <h2>Live Campus Catalog</h2>
+            <p class="sub" style="margin-bottom: 0;">Tap any cover to inspect all 3 photos, save books, buy with escrow, or propose a swap.</p>
+          </div>
+          <div class="toolbar-left">
+            <input type="search" id="search-input" placeholder="Search title or subject..." />
+            <select id="condition-filter">
+              <option value="ALL">All Conditions</option>
+              <option value="Like New">Like New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
+            </select>
+            <select id="sort-filter" aria-label="Sort listings">
+              <option value="NEWEST">Newest First</option>
+              <option value="PRICE_ASC">Price: Low to High</option>
+              <option value="PRICE_DESC">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+        <div id="chip-row" class="chip-row" aria-label="Quick filters"></div>
+        <div id="catalog-grid" class="catalog-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: WANTED BOARD -->
+    <section id="view-wanted" class="view-panel">
+      <div class="card wanted-card">
+        <div class="profile-bar" style="margin-bottom: 0.85rem;">
+          <div>
+            <h2>Wanted Board</h2>
+            <p class="sub" style="margin-bottom: 0;">Looking for a specific textbook? Post it here so sellers can spot it.</p>
+          </div>
+          <button type="button" id="refresh-wanted-btn" class="btn btn-outline">Refresh</button>
+        </div>
+
+        <form id="wanted-form" class="hidden" style="margin-bottom: 1rem;">
+          <div class="row-2">
+            <label>Book Title Needed <input type="text" id="wanted-title" required placeholder="Integrated Science Past Questions" /></label>
+            <label>Subject <input type="text" id="wanted-subject" placeholder="Integrated Science" /></label>
+            <label>Max Budget (GH₵) <input type="number" id="wanted-budget" min="0" step="0.5" placeholder="60" /></label>
+          </div>
+          <label>Note / Preferred Condition <input type="text" id="wanted-note" placeholder="e.g. Good condition, can meet Friday after prep" /></label>
+          <button type="submit" id="wanted-submit-btn" class="btn btn-secondary">Post Wanted Request</button>
+        </form>
+        <div id="wanted-message" class="message"></div>
+
+        <div id="wanted-list" class="wanted-list">
+          <p class="book-meta">No wanted requests yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SELL / LIST A BOOK -->
+    <section id="view-sell" class="view-panel">
+      <div id="sell-guest-gate" class="card empty-gate">
+        <h2>Sign in to list a textbook</h2>
+        <p class="sub">Log in or create a student account to upload photos and publish books.</p>
+        <button type="button" class="btn btn-primary" onclick="switchView('account')">Go to Sign In</button>
+      </div>
+
+      <div id="sell-content" class="card hidden">
+        <h2>List a Textbook</h2>
+        <p class="sub">Upload 3 photos (Front Cover, Insides, Spine). Photos are compressed automatically to save data.</p>
+        <form id="sell-form">
+          <div class="row-2">
+            <label>Title <input type="text" id="book-title" required placeholder="Principles of Economics" /></label>
+            <label>Author <input type="text" id="book-author" placeholder="N. Gregory Mankiw" /></label>
+          </div>
+          <div class="row-2">
+            <label>Subject <input type="text" id="book-subject" placeholder="Economics" /></label>
+            <label>Price (GH₵) <input type="number" id="book-price" min="0" step="0.5" required placeholder="85" /></label>
+            <label>
+              Condition
+              <select id="book-condition">
+                <option value="Like New">Like New</option>
+                <option value="Good" selected>Good</option>
+                <option value="Fair">Fair</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="row-3">
+            <label>
+              1. Front Cover (Face)
+              <input type="file" id="book-photo-front" accept="image/*" capture="environment" required />
+            </label>
+            <label>
+              2. Insides (Pages / Notes)
+              <input type="file" id="book-photo-inside" accept="image/*" capture="environment" />
+            </label>
+            <label>
+              3. Spine (Binding)
+              <input type="file" id="book-photo-spine" accept="image/*" capture="environment" />
+            </label>
+          </div>
+
+          <div class="row-3" id="photo-previews">
+            <img id="preview-front" class="preview-img" alt="Front cover preview" />
+            <img id="preview-inside" class="preview-img" alt="Inside pages preview" />
+            <img id="preview-spine" class="preview-img" alt="Spine preview" />
+          </div>
+
+          <button type="submit" id="sell-submit" class="btn btn-primary">Publish Listing</button>
+        </form>
+        <div id="sell-message" class="message"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SWAPS -->
+    <section id="view-swaps" class="view-panel">
+      <div id="swaps-guest-gate" class="card empty-gate">
+        <h2>Sign in to view your swaps</h2>
+        <p class="sub">Propose or respond to textbook trades with other students.</p>
+        <button type="button" class="btn btn-primary" onclick="switchView('account')">Go to Sign In</button>
+      </div>
+
+      <div id="swaps-content" class="card swaps-card hidden">
+        <div class="profile-bar" style="margin-bottom: 0.85rem;">
+          <div>
+            <h2>My Book Swaps</h2>
+            <p class="sub" style="margin-bottom: 0;">Propose or respond to textbook trades with other students.</p>
+          </div>
+          <button type="button" id="refresh-swaps-btn" class="btn btn-outline">Refresh Swaps</button>
+        </div>
+        <div id="swaps-list" class="table-wrap">
+          <p class="book-meta">No swap proposals yet.</p>
+        </div>
+        <div id="swaps-message" class="message"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: ESCROW -->
+    <section id="view-escrow" class="view-panel">
+      <div id="escrow-guest-gate" class="card empty-gate">
+        <h2>Sign in to manage escrow handovers</h2>
+        <p class="sub">Track your holds and handover codes safely.</p>
+        <button type="button" class="btn btn-primary" onclick="switchView('account')">Go to Sign In</button>
+      </div>
+
+      <div id="escrow-content" class="card escrow-card hidden">
+        <div class="profile-bar" style="margin-bottom: 0.85rem;">
+          <div>
+            <h2>Escrow Handovers</h2>
+            <p class="sub" style="margin-bottom: 0;">Buyers share their handover code <em>only</em> after inspecting the book on campus. Sellers enter the code to complete the trade.</p>
+          </div>
+          <button type="button" id="refresh-escrow-btn" class="btn btn-outline">Refresh</button>
+        </div>
+        <div id="escrow-list" class="table-wrap">
+          <p class="book-meta">No escrow handovers yet.</p>
+        </div>
+        <div id="escrow-message" class="message"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: WAITLIST -->
+    <section id="view-waitlist" class="view-panel">
+      <div class="card waitlist-card">
+        <h2>Join the First 40 Waitlist</h2>
+        <p class="sub">The first 40 students to join get early access as our Wave 1 CampusShelf users. Numbers 41+ are queued for Wave 2.</p>
+        <form id="waitlist-form">
+          <div class="row-2">
+            <label>Full Name <input type="text" id="wl-name" required placeholder="Kojo Boateng" /></label>
+            <label>
+              Email
+              <input type="email" id="wl-email" required placeholder="student@school.edu.gh" />
+              <span class="field-hint" id="wl-email-hint"></span>
+            </label>
+          </div>
+          <div class="row-2">
+            <label>School / Campus <input type="text" id="wl-school" required placeholder="Presec, Legon" /></label>
+            <label>
+              Primary Role
+              <select id="wl-role">
+                <option value="buyer">Buyer</option>
+                <option value="seller">Seller</option>
+                <option value="both">Both</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" id="wl-submit" class="btn btn-secondary">Claim Waitlist Spot</button>
+        </form>
+        <div id="waitlist-message" class="message"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: ADMIN (gated to akera27@gmail.com) -->
+    <section id="view-admin" class="view-panel">
+      <div class="card admin-card">
+        <div class="profile-bar" style="margin-bottom: 1rem;">
+          <div>
+            <h2>Founding Admin Console</h2>
+            <p class="sub" style="margin-bottom: 0;">Track the First 40 waitlist and moderate all live book listings.</p>
+          </div>
+          <button type="button" id="refresh-admin-btn" class="btn btn-outline">Refresh Data</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Total Waitlist</div>
+            <div class="stat-value" id="stat-wl-total">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">First 40 Filled</div>
+            <div class="stat-value" id="stat-wl-first40">0 / 40</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Spots Remaining</div>
+            <div class="stat-value" id="stat-wl-left">40</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Live Books</div>
+            <div class="stat-value" id="stat-books-total">0</div>
+          </div>
+        </div>
+
+        <h2 style="margin-top: 0.5rem;">Waitlist Signups</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>School</th>
+                <th>Role</th>
+                <th>Wave</th>
+              </tr>
+            </thead>
+            <tbody id="admin-waitlist-body">
+              <tr><td colspan="6" class="book-meta">No waitlist signups yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 8: ACCOUNT (AUTH / PROFILE) -->
+    <section id="view-account" class="view-panel">
+      <div id="auth-section" class="card">
+        <h1>Sign In to CampusShelf</h1>
+        <p class="sub">Anyone can browse live listings, the Wanted Board, or join the First 40 waitlist. Sign in to buy with escrow, post, or swap textbooks.</p>
+        <div class="tabs">
+          <button type="button" id="tab-login" class="tab-btn active">Log In</button>
+          <button type="button" id="tab-signup" class="tab-btn">Sign Up</button>
+        </div>
+
+        <form id="login-form">
+          <div class="row-2">
+            <label>
+              Email
+              <input type="email" id="login-email" required />
+              <span class="field-hint" id="login-email-hint"></span>
+            </label>
+            <label>
+              Password
+              <div class="password-wrap">
+                <input type="password" id="login-password" required />
+                <button type="button" class="pw-toggle" data-target="login-password">Show</button>
+              </div>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Log In</button>
+        </form>
+
+        <form id="signup-form" class="hidden">
+          <div class="row-2">
+            <label>Full Name <input type="text" id="signup-name" required /></label>
+            <label>School / Campus <input type="text" id="signup-campus" required /></label>
+          </div>
+          <div class="row-2">
+            <label>
+              Email
+              <input type="email" id="signup-email" required />
+              <span class="field-hint" id="signup-email-hint"></span>
+            </label>
+            <label>
+              Password (6+ chars)
+              <div class="password-wrap">
+                <input type="password" id="signup-password" minlength="6" required />
+                <button type="button" class="pw-toggle" data-target="signup-password">Show</button>
+              </div>
+              <span class="field-hint" id="signup-pw-hint"></span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-secondary">Create Account</button>
+        </form>
+        <div id="auth-message" class="message"></div>
+      </div>
+
+      <div id="profile-section" class="card hidden">
+        <div class="profile-bar">
+          <div>
+            <h2 id="user-name" style="margin-bottom: 0.15rem;">Student</h2>
+            <div class="book-meta" id="user-meta"></div>
+          </div>
+          <button type="button" id="logout-btn" class="btn btn-outline">Log Out</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Listing Modal -->
+  <div id="edit-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>Edit Listing</h2>
+      <p class="sub" id="edit-target-label">Updating...</p>
+      <form id="edit-form">
+        <label>
+          Price (GH₵)
+          <input type="number" id="edit-price" min="0" step="0.5" required />
+        </label>
+        <label>
+          Status
+          <select id="edit-status">
+            <option value="available">Available</option>
+            <option value="sold">Sold</option>
+          </select>
+        </label>
+        <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 0.4rem;">
+          <button type="button" id="edit-cancel-btn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="edit-submit-btn" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+      <div id="edit-modal-msg" class="message"></div>
+    </div>
+  </div>
+
+  <!-- Escrow Buy Modal -->
+  <div id="escrow-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>Start Escrow Hold</h2>
+      <p class="sub" id="escrow-target-label">Buying...</p>
+      <form id="escrow-form">
+        <label>
+          Campus Meetup Spot
+          <input type="text" id="escrow-spot" required placeholder="e.g. Dining Hall Entrance, Friday 4pm" />
+        </label>
+        <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 0.4rem;">
+          <button type="button" id="escrow-cancel-btn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="escrow-submit-btn" class="btn btn-primary">Confirm Escrow Hold</button>
+        </div>
+      </form>
+      <div id="escrow-modal-msg" class="message"></div>
+    </div>
+  </div>
+
+  <!-- Propose Swap Modal -->
+  <div id="swap-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>Propose a Swap</h2>
+      <p class="sub" id="swap-target-label">Trading for...</p>
+      <form id="swap-form">
+        <label>
+          Offer one of your books
+          <select id="swap-offered-book" required></select>
+        </label>
+        <label>
+          Note / Top-up offer (optional)
+          <input type="text" id="swap-note" placeholder="e.g. + GH₵ 15 top-up, meet at Presec dining hall" />
+        </label>
+        <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 0.4rem;">
+          <button type="button" id="swap-cancel-btn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="swap-submit-btn" class="btn btn-primary">Send Proposal</button>
+        </div>
+      </form>
+      <div id="swap-modal-msg" class="message"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Photo Lightbox -->
+  <div id="photo-lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Book photo viewer">
+    <div class="lightbox-bar">
+      <span id="lightbox-caption">Photo 1 of 1</span>
+      <button type="button" id="lightbox-close" class="lightbox-btn">Close</button>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lightbox-img" src="" alt="Book photo" />
+    </div>
+    <div class="lightbox-bar" style="justify-content:center; gap:0.75rem;">
+      <button type="button" id="lightbox-prev" class="lightbox-btn">← Prev</button>
+      <button type="button" id="lightbox-next" class="lightbox-btn">Next →</button>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <footer>CampusShelf Ghana &middot; PWA Enabled &middot; Top Nav Multi-View</footer>
+
+  <script>
+    const SUPABASE_URL = 'https://oqaxykwodvkxwivtrhmn.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_bxG65n1VrI0MgIDUFGrQ4g_9B7-MNoR';
+    const ADMIN_EMAIL = 'akera27@gmail.com';
+    const BUCKET = 'book-photos';
+    const SAVED_KEY = 'campusshelf_saved_books_v1';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusPill = document.getElementById('db-status');
+    const errorBanner = document.getElementById('error-banner');
+    const roleBadge = document.getElementById('role-badge');
+    const authSection = document.getElementById('auth-section');
+    const profileSection = document.getElementById('profile-section');
+    const navAdmin = document.getElementById('nav-admin');
+    const navAccount = document.getElementById('nav-account');
+    const wantedForm = document.getElementById('wanted-form');
+    const catalogGrid = document.getElementById('catalog-grid');
+    const chipRow = document.getElementById('chip-row');
+    const toastContainer = document.getElementById('toast-container');
+
+    const photoSlots = [
+      { inputId: 'book-photo-front', previewId: 'preview-front', tag: 'front' },
+      { inputId: 'book-photo-inside', previewId: 'preview-inside', tag: 'inside' },
+      { inputId: 'book-photo-spine', previewId: 'preview-spine', tag: 'spine' }
+    ];
+
+    let currentUser = null;
+    let isAdminUser = false;
+    let allBooks = [];
+    let allWanted = [];
+    let allEscrows = [];
+    let activeTargetBook = null;
+    let activeEscrowBook = null;
+    let activeEditBook = null;
+    let activeChip = 'ALL';
+    let chipList = [];
+    let lightboxPhotos = [];
+    let lightboxTitle = '';
+    let lightboxIndex = 0;
+
+    function loadSavedIds() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+        return new Set(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    let savedBookIds = loadSavedIds();
+
+    function saveSavedIds() {
+      try {
+        localStorage.setItem(SAVED_KEY, JSON.stringify([...savedBookIds]));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    window.toggleSaveBook = function (event, bookId) {
+      event.stopPropagation();
+      if (savedBookIds.has(bookId)) {
+        savedBookIds.delete(bookId);
+        showToast('Removed from saved');
+      } else {
+        savedBookIds.add(bookId);
+        showToast('Saved book');
+      }
+      saveSavedIds();
+      renderChips();
+      renderCatalog();
+    };
+
+    function showToast(text, type = 'ok') {
+      if (!toastContainer) return;
+      const el = document.createElement('div');
+      el.className = `toast ${type === 'err' ? 'err' : ''}`;
+      el.textContent = text;
+      toastContainer.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      window.setTimeout(() => {
+        el.classList.remove('show');
+        window.setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function dismissSplash() {
+      const splash = document.getElementById('splash-screen');
+      if (!splash || splash.classList.contains('hide')) return;
+      splash.classList.add('hide');
+      window.setTimeout(() => splash.remove(), 320);
+    }
+
+    // Password toggles + live hints
+    document.querySelectorAll('.pw-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? 'Show' : 'Hide';
+      });
+    });
+
+    function bindEmailHint(inputId, hintId) {
+      const input = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!input || !hint) return;
+      input.addEventListener('input', () => {
+        const v = input.value.trim();
+        if (!v) {
+          hint.textContent = '';
+          hint.className = 'field-hint';
+          return;
+        }
+        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        hint.textContent = ok ? 'Looks good' : 'Enter a valid email address';
+        hint.className = `field-hint ${ok ? 'ok' : 'err'}`;
+      });
+    }
+
+    bindEmailHint('login-email', 'login-email-hint');
+    bindEmailHint('signup-email', 'signup-email-hint');
+    bindEmailHint('wl-email', 'wl-email-hint');
+
+    const signupPw = document.getElementById('signup-password');
+    const signupPwHint = document.getElementById('signup-pw-hint');
+    if (signupPw && signupPwHint) {
+      signupPw.addEventListener('input', () => {
+        const len = signupPw.value.length;
+        if (!len) {
+          signupPwHint.textContent = '';
+          signupPwHint.className = 'field-hint';
+        } else if (len < 6) {
+          signupPwHint.textContent = `${6 - len} more character${6 - len === 1 ? '' : 's'} needed`;
+          signupPwHint.className = 'field-hint err';
+        } else {
+          signupPwHint.textContent = 'Password length looks good';
+          signupPwHint.className = 'field-hint ok';
+        }
+      });
+    }
+
+    window.copyCode = async function (code) {
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`Copied ${code}`);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(`Copied ${code}`);
+      }
+    };
+
+    window.switchView = function (viewName) {
+      if (viewName === 'admin' && !isAdminUser) viewName = 'catalog';
+
+      document.querySelectorAll('.view-panel').forEach((panel) => {
+        const isTarget = panel.id === `view-${viewName}`;
+        panel.classList.toggle('active', isTarget);
+        if (isTarget) {
+          panel.style.animation = 'none';
+          panel.offsetHeight;
+          panel.style.animation = '';
+        }
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    document.getElementById('brand-home').addEventListener('click', () => switchView('catalog'));
+
+    function showBanner(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add('show');
+    }
+
+    function showMsg(el, text, type = 'ok') {
+      el.textContent = text;
+      el.className = `message show ${type}`;
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function generateHandoverCode() {
+      const digits = Math.floor(1000 + Math.random() * 9000);
+      return `CS-${digits}`;
+    }
+
+    // Auth Tabs
+    document.getElementById('tab-login').addEventListener('click', () => {
+      document.getElementById('tab-login').classList.add('active');
+      document.getElementById('tab-signup').classList.remove('active');
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('signup-form').classList.add('hidden');
+    });
+
+    document.getElementById('tab-signup').addEventListener('click', () => {
+      document.getElementById('tab-signup').classList.add('active');
+      document.getElementById('tab-login').classList.remove('active');
+      document.getElementById('signup-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const authMsg = document.getElementById('auth-message');
+      const { data, error } = await supabaseClient.auth.signUp({
+        email: document.getElementById('signup-email').value.trim(),
+        password: document.getElementById('signup-password').value,
+        options: {
+          data: {
+            full_name: document.getElementById('signup-name').value.trim(),
+            campus: document.getElementById('signup-campus').value.trim()
+          }
+        }
+      });
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(authMsg, error.message, 'err');
+      }
+      const msg = data.session ? 'Signed up!' : 'Account created—check email to confirm.';
+      showToast(msg);
+      showMsg(authMsg, msg, 'ok');
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const authMsg = document.getElementById('auth-message');
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: document.getElementById('login-email').value.trim(),
+        password: document.getElementById('login-password').value
+      });
+      if (error) {
+        showToast(error.message, 'err');
+        showMsg(authMsg, error.message, 'err');
+      } else {
+        showToast('Signed in!');
+        switchView('catalog');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      showToast('Logged out');
+      switchView('catalog');
+    });
+
+    // Waitlist
+    document.getElementById('waitlist-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const wlMsg = document.getElementById('waitlist-message');
+      const wlBtn = document.getElementById('wl-submit');
+
+      wlBtn.disabled = true;
+      wlBtn.textContent = 'Reserving spot...';
+
+      const { data, error } = await supabaseClient.rpc('join_waitlist', {
+        p_name: document.getElementById('wl-name').value.trim(),
+        p_email: document.getElementById('wl-email').value.trim(),
+        p_school: document.getElementById('wl-school').value.trim(),
+        p_role: document.getElementById('wl-role').value
+      });
+
+      wlBtn.disabled = false;
+      wlBtn.textContent = 'Claim Waitlist Spot';
+
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(wlMsg, error.message, 'err');
+      }
+
+      const row = data?.[0];
+      if (row?.is_first_40) {
+        showMsg(wlMsg, `You're #${row.queue_number} of 40 — you're in the first wave of CampusShelf users! (${row.spots_remaining} early spots left)`, 'ok');
+        showToast(`Spot #${row.queue_number} reserved (First 40)!`);
+      } else {
+        showMsg(wlMsg, `You're #${row.queue_number} on the waitlist. The first 40 spots are full—you're lined up for Wave 2.`, 'ok');
+        showToast(`Joined waitlist (#${row.queue_number})`);
+      }
+
+      e.target.reset();
+      document.getElementById('wl-email-hint').textContent = '';
+      if (isAdminUser) await loadWaitlistAdmin();
+    });
+
+    function renderSession(session) {
+      currentUser = session?.user || null;
+      isAdminUser = Boolean(
+        currentUser?.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      );
+
+      const signedIn = Boolean(currentUser);
+
+      authSection.classList.toggle('hidden', signedIn);
+      profileSection.classList.toggle('hidden', !signedIn);
+      navAccount.textContent = signedIn ? 'Account' : 'Sign In';
+
+      document.getElementById('sell-guest-gate').classList.toggle('hidden', signedIn);
+      document.getElementById('sell-content').classList.toggle('hidden', !signedIn);
+      document.getElementById('swaps-guest-gate').classList.toggle('hidden', signedIn);
+      document.getElementById('swaps-content').classList.toggle('hidden', !signedIn);
+      document.getElementById('escrow-guest-gate').classList.toggle('hidden', signedIn);
+      document.getElementById('escrow-content').classList.toggle('hidden', !signedIn);
+      wantedForm.classList.toggle('hidden', !signedIn);
+
+      navAdmin.classList.toggle('hidden', !isAdminUser);
+      roleBadge.classList.toggle('hidden', !signedIn);
+      if (signedIn) {
+        roleBadge.textContent = isAdminUser ? 'admin' : 'student';
+        const meta = currentUser.user_metadata || {};
+        document.getElementById('user-name').textContent = meta.full_name || 'Student';
+        document.getElementById('user-meta').textContent =
+          `${currentUser.email}${meta.campus ? ' · ' + meta.campus : ''}`;
+      }
+
+      if (isAdminUser) loadWaitlistAdmin();
+      if (signedIn) {
+        loadEscrows();
+        loadSwaps();
+      }
+      renderChips();
+      renderWanted();
+      renderCatalog();
+    }
+
+    async function loadWaitlistAdmin() {
+      if (!isAdminUser) return;
+      const { data, error } = await supabaseClient
+        .from('waitlist')
+        .select('*')
+        .order('queue_number', { ascending: true });
+
+      if (error) return showBanner(`Waitlist load error: ${error.message}`);
+
+      const rows = data || [];
+      const first40Count = rows.filter((r) => r.is_first_40).length;
+
+      document.getElementById('stat-wl-total').textContent = rows.length;
+      document.getElementById('stat-wl-first40').textContent = `${first40Count} / 40`;
+      document.getElementById('stat-wl-left').textContent = Math.max(0, 40 - first40Count);
+      document.getElementById('stat-books-total').textContent = allBooks.length;
+
+      const tbody = document.getElementById('admin-waitlist-body');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="book-meta">No waitlist signups yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>#${r.queue_number ?? '-'}</strong></td>
+          <td>${escapeHtml(r.name)}</td>
+          <td>${escapeHtml(r.email)}</td>
+          <td>${escapeHtml(r.school)}</td>
+          <td>${escapeHtml(r.role)}</td>
+          <td><span class="pill-wave ${r.is_first_40 ? 'first' : 'second'}">${r.is_first_40 ? 'First 40' : 'Wave 2'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('refresh-admin-btn').addEventListener('click', async () => {
+      await loadBooks();
+      await loadWaitlistAdmin();
+      showToast('Admin data refreshed');
+    });
+
+    // 3-photo previews & compression
+    photoSlots.forEach(({ inputId, previewId }) => {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) {
+          preview.classList.remove('show');
+          preview.removeAttribute('src');
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.classList.add('show');
+      });
+    });
+
+    function compressImage(file, maxWidth = 900, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Image compression failed')), 'image/jpeg', quality);
+        };
+        img.onerror = () => reject(new Error('Could not read image file'));
+        img.src = url;
+      });
+    }
+
+    async function uploadBookSlot(file, tag) {
+      const blob = await compressImage(file);
+      const path = `${currentUser.id}/${Date.now()}-${tag}-${Math.random().toString(36).slice(2)}.jpg`;
+      const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (upErr) throw upErr;
+      const { data: pub } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+      return pub.publicUrl;
+    }
+
+    document.getElementById('sell-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sellMsg = document.getElementById('sell-message');
+      const submitBtn = document.getElementById('sell-submit');
+      if (!currentUser) return showMsg(sellMsg, 'Log in first.', 'err');
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading photos...';
+
+      try {
+        const galleryUrls = [];
+        for (const { inputId, tag } of photoSlots) {
+          const file = document.getElementById(inputId).files?.[0];
+          if (file) galleryUrls.push(await uploadBookSlot(file, tag));
+        }
+
+        const sellerName = currentUser.user_metadata?.full_name || currentUser.email;
+        const payload = {
+          title: document.getElementById('book-title').value.trim(),
+          author: document.getElementById('book-author').value.trim() || null,
+          subject: document.getElementById('book-subject').value.trim() || null,
+          price: Number(document.getElementById('book-price').value),
+          condition: document.getElementById('book-condition').value,
+          status: 'available',
+          image_url: galleryUrls[0] || null,
+          gallery_urls: galleryUrls,
+          seller_id: currentUser.id,
+          seller_name: sellerName
+        };
+
+        const { error: insErr } = await supabaseClient.from('books').insert(payload);
+        if (insErr) throw insErr;
+
+        e.target.reset();
+        photoSlots.forEach(({ previewId }) => {
+          const img = document.getElementById(previewId);
+          img.classList.remove('show');
+          img.removeAttribute('src');
+        });
+
+        showMsg(sellMsg, `Listing published with ${galleryUrls.length} photo(s)! Check the Catalog tab.`, 'ok');
+        showToast('Listing published!');
+        await loadBooks();
+      } catch (err) {
+        showMsg(sellMsg, err.message || 'Failed to publish listing.', 'err');
+        showToast(err.message || 'Failed to publish listing.', 'err');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publish Listing';
+      }
+    });
+
+    async function loadBooks() {
+      const { data, error } = await supabaseClient
+        .from('books')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        statusPill.textContent = 'DB Error';
+        statusPill.className = 'status-pill error';
+        showBanner(error.message);
+        return;
+      }
+
+      statusPill.textContent = 'Supabase Connected';
+      statusPill.className = 'status-pill connected';
+      allBooks = data || [];
+      const booksStat = document.getElementById('stat-books-total');
+      if (booksStat) booksStat.textContent = allBooks.length;
+      renderChips();
+      renderCatalog();
+    }
+
+    function getBookPhotos(book) {
+      return Array.isArray(book?.gallery_urls) && book.gallery_urls.length
+        ? book.gallery_urls
+        : (book?.image_url ? [book.image_url] : []);
+    }
+
+    function renderChips() {
+      if (!chipRow) return;
+
+      const subjects = [...new Set(
+        allBooks.map((b) => (b.subject || '').trim()).filter(Boolean)
+      )].slice(0, 6);
+
+      const savedCount = [...savedBookIds].filter((id) => allBooks.some((b) => b.id === id)).length;
+      const myCount = currentUser ? allBooks.filter((b) => b.seller_id === currentUser.id).length : 0;
+
+      chipList = [
+        { key: 'ALL', label: 'All Books' },
+        { key: 'SAVED', label: `Saved (${savedCount})` },
+        ...(currentUser ? [{ key: 'MINE', label: `My Listings (${myCount})` }] : []),
+        { key: 'UNDER_50', label: 'Under GH₵ 50' },
+        { key: 'LIKE_NEW', label: 'Like New' },
+        ...subjects.map((s) => ({ key: `SUB:${s}`, label: s }))
+      ];
+
+      if (!chipList.some((c) => c.key === activeChip)) activeChip = 'ALL';
+
+      chipRow.innerHTML = chipList.map((c, idx) => `
+        <button type="button" class="filter-chip ${activeChip === c.key ? 'active' : ''}" data-chip-idx="${idx}">
+          ${escapeHtml(c.label)}
+        </button>
+      `).join('');
+
+      chipRow.querySelectorAll('.filter-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = chipList[Number(btn.dataset.chipIdx)];
+          if (!picked) return;
+          activeChip = picked.key;
+          renderChips();
+          renderCatalog();
+        });
+      });
+    }
+
+    window.resetFilters = function () {
+      activeChip = 'ALL';
+      document.getElementById('search-input').value = '';
+      document.getElementById('condition-filter').value = 'ALL';
+      document.getElementById('sort-filter').value = 'NEWEST';
+      renderChips();
+      renderCatalog();
+    };
+
+    window.switchBookPhoto = function (bookId, index) {
+      const book = allBooks.find((b) => b.id === bookId);
+      const photos = getBookPhotos(book);
+      const coverEl = document.getElementById(`cover-${bookId}`);
+      if (!coverEl || !photos[index]) return;
+
+      const img = coverEl.querySelector('img');
+      if (img) img.src = photos[index];
+      document.querySelectorAll(`[data-thumb-book="${bookId}"]`).forEach((t, idx) => {
+        t.classList.toggle('active', idx === index);
+      });
+    };
+
+    window.openLightbox = function (bookId, startIndex = 0) {
+      const book = allBooks.find((b) => b.id === bookId);
+      const photos = getBookPhotos(book);
+      if (!photos.length) return;
+
+      lightboxPhotos = photos;
+      lightboxTitle = book.title || 'Book photo';
+      lightboxIndex = Math.max(0, Math.min(startIndex, photos.length - 1));
+      updateLightbox();
+      document.getElementById('photo-lightbox').classList.add('show');
+    };
+
+    function updateLightbox() {
+      const labels = ['Front Cover', 'Insides', 'Spine'];
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      img.src = lightboxPhotos[lightboxIndex];
+      const slot = labels[lightboxIndex] ? ` · ${labels[lightboxIndex]}` : '';
+      cap.textContent = `${lightboxTitle}${slot} (${lightboxIndex + 1}/${lightboxPhotos.length})`;
+      document.getElementById('lightbox-prev').style.visibility = lightboxPhotos.length > 1 ? 'visible' : 'hidden';
+      document.getElementById('lightbox-next').style.visibility = lightboxPhotos.length > 1 ? 'visible' : 'hidden';
+    }
+
+    document.getElementById('lightbox-close').addEventListener('click', () => document.getElementById('photo-lightbox').classList.remove('show'));
+    document.getElementById('photo-lightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'photo-lightbox') e.currentTarget.classList.remove('show');
+    });
+    document.getElementById('lightbox-prev').addEventListener('click', () => {
+      lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
+      updateLightbox();
+    });
+    document.getElementById('lightbox-next').addEventListener('click', () => {
+      lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
+      updateLightbox();
+    });
+
+    function renderCatalog() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const cond = document.getElementById('condition-filter').value;
+      const sort = document.getElementById('sort-filter').value;
+
+      const filtered = allBooks
+        .filter((b) => {
+          const matchesCond = cond === 'ALL' || b.condition === cond;
+          const hay = `${b.title || ''} ${b.author || ''} ${b.subject || ''}`.toLowerCase();
+          const isSaved = savedBookIds.has(b.id);
+          const isMine = currentUser && b.seller_id === currentUser.id;
+          const matchesChip =
+            activeChip === 'ALL' ||
+            (activeChip === 'SAVED' && isSaved) ||
+            (activeChip === 'MINE' && isMine) ||
+            (activeChip === 'UNDER_50' && Number(b.price || 0) < 50) ||
+            (activeChip === 'LIKE_NEW' && b.condition === 'Like New') ||
+            (activeChip.startsWith('SUB:') && (b.subject || '').trim() === activeChip.slice(4));
+          return matchesCond && matchesChip && (!q || hay.includes(q));
+        })
+        .sort((a, b) => {
+          if (sort === 'PRICE_ASC') return Number(a.price || 0) - Number(b.price || 0);
+          if (sort === 'PRICE_DESC') return Number(b.price || 0) - Number(a.price || 0);
+          return 0;
+        });
+
+      if (!filtered.length) {
+        catalogGrid.innerHTML = `
+          <div class="empty-state">
+            <p class="book-meta" style="margin-bottom:0.75rem;">No textbooks match your current filter.</p>
+            <button type="button" class="btn btn-outline" onclick="resetFilters()">Clear Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      catalogGrid.innerHTML = filtered.map((b) => {
+        const isSold = b.status === 'sold';
+        const isOwner = currentUser && b.seller_id === currentUser.id;
+        const canDelete = isOwner || isAdminUser;
+        const canInteract = currentUser && !isOwner && !isSold;
+        const isSaved = savedBookIds.has(b.id);
+        const photos = getBookPhotos(b);
+        const mainPhoto = photos[0] || null;
+
+        const thumbsHtml = photos.length > 1
+          ? `<div class="thumb-strip">
+              ${photos.map((url, idx) => `
+                <img src="${escapeHtml(url)}" alt="${escapeHtml(b.title)} photo ${idx + 1}" data-thumb-book="${b.id}" class="thumb-img ${idx === 0 ? 'active' : ''}" onclick="switchBookPhoto('${b.id}', ${idx})" />
+              `).join('')}
+            </div>`
+          : '';
+
+        return `
+          <article class="book-card">
+            <div class="book-cover" id="cover-${b.id}" onclick="openLightbox('${b.id}', 0)">
+              ${mainPhoto ? `<img src="${escapeHtml(mainPhoto)}" alt="${escapeHtml(b.title)}" />` : `<span>${escapeHtml(b.title)}</span>`}
+              ${isSold ? '<span class="sold-ribbon">Sold</span>' : ''}
+              <button type="button" class="save-btn ${isSaved ? 'saved' : ''}" onclick="toggleSaveBook(event, '${b.id}')">
+                ${isSaved ? 'Saved' : 'Save'}
+              </button>
+            </div>
+            ${thumbsHtml}
+            <div class="book-body">
+              <strong>${escapeHtml(b.title)}</strong>
+              <div class="book-meta">${escapeHtml(b.subject || 'General')} · ${escapeHtml(b.condition || 'Good')}</div>
+              <div class="book-price">GH₵ ${Number(b.price || 0).toFixed(2)}</div>
+              <div class="book-meta">Seller: ${escapeHtml(b.seller_name || 'Student')}</div>
+              <div class="book-actions">
+                <span class="book-meta">${escapeHtml(b.author || '')}</span>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  ${canInteract ? `<button type="button" class="btn btn-buy" onclick="openEscrowModal('${b.id}')">Buy</button>` : ''}
+                  ${canInteract ? `<button type="button" class="btn btn-swap" onclick="openSwapModal('${b.id}')">Swap</button>` : ''}
+                  ${isOwner ? `<button type="button" class="btn btn-outline" style="padding:0.42rem 0.65rem; font-size:0.78rem;" onclick="openEditModal('${b.id}')">Edit</button>` : ''}
+                  ${canDelete ? `<button type="button" class="btn btn-danger" onclick="deleteBook('${b.id}')">${isAdminUser && !isOwner ? 'Remove' : 'Delete'}</button>` : ''}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Edit Price / Mark as Sold Modal
+    const editModal = document.getElementById('edit-modal');
+    const editModalMsg = document.getElementById('edit-modal-msg');
+
+    window.openEditModal = function (bookId) {
+      activeEditBook = allBooks.find((b) => b.id === bookId);
+      if (!activeEditBook) return;
+      editModalMsg.className = 'message';
+      document.getElementById('edit-target-label').textContent = activeEditBook.title;
+      document.getElementById('edit-price').value = Number(activeEditBook.price || 0);
+      document.getElementById('edit-status').value = activeEditBook.status === 'sold' ? 'sold' : 'available';
+      editModal.classList.add('show');
+    };
+
+    document.getElementById('edit-cancel-btn').addEventListener('click', () => {
+      editModal.classList.remove('show');
+      activeEditBook = null;
+    });
+
+    document.getElementById('edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeEditBook) return;
+      const btn = document.getElementById('edit-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const nextPrice = Number(document.getElementById('edit-price').value);
+      const nextStatus = document.getElementById('edit-status').value;
+
+      const { error } = await supabaseClient
+        .from('books')
+        .update({ price: nextPrice, status: nextStatus })
+        .eq('id', activeEditBook.id);
+
+      btn.disabled = false;
+      btn.textContent = 'Save Changes';
+
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(editModalMsg, error.message, 'err');
+      }
+
+      editModal.classList.remove('show');
+      showToast(nextStatus === 'sold' ? 'Marked as sold' : 'Listing updated');
+      await loadBooks();
+    });
+
+    window.deleteBook = async function (id) {
+      const { error } = await supabaseClient.from('books').delete().eq('id', id);
+      if (error) {
+        showToast(error.message, 'err');
+        return showBanner(error.message);
+      }
+      showToast('Listing removed');
+      await loadBooks();
+    };
+
+    // Escrow
+    const escrowModal = document.getElementById('escrow-modal');
+    const escrowModalMsg = document.getElementById('escrow-modal-msg');
+
+    window.openEscrowModal = function (bookId) {
+      if (!currentUser) return switchView('account');
+      activeEscrowBook = allBooks.find((b) => b.id === bookId);
+      if (!activeEscrowBook || activeEscrowBook.status === 'sold') return;
+
+      escrowModalMsg.className = 'message';
+      document.getElementById('escrow-target-label').textContent =
+        `Holding GH₵ ${Number(activeEscrowBook.price || 0).toFixed(2)} for "${activeEscrowBook.title}"`;
+      escrowModal.classList.add('show');
+    };
+
+    document.getElementById('escrow-cancel-btn').addEventListener('click', () => {
+      escrowModal.classList.remove('show');
+      activeEscrowBook = null;
+    });
+
+    document.getElementById('escrow-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeEscrowBook) return;
+
+      const btn = document.getElementById('escrow-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Holding...';
+
+      const code = generateHandoverCode();
+      const { error } = await supabaseClient.from('escrow_orders').insert({
+        book_id: activeEscrowBook.id,
+        book_title: activeEscrowBook.title,
+        amount: Number(activeEscrowBook.price || 0),
+        buyer_id: currentUser.id,
+        buyer_name: currentUser.user_metadata?.full_name || currentUser.email,
+        seller_id: activeEscrowBook.seller_id,
+        seller_name: activeEscrowBook.seller_name || 'Student',
+        meetup_spot: document.getElementById('escrow-spot').value.trim(),
+        handover_code: code
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Confirm Escrow Hold';
+
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(escrowModalMsg, error.message, 'err');
+      }
+
+      e.target.reset();
+      escrowModal.classList.remove('show');
+      switchView('escrow');
+      showMsg(document.getElementById('escrow-message'), `Escrow hold started! Your handover code is ${code} — share it only after inspecting the book.`, 'ok');
+      showToast(`Escrow started (${code})`);
+      await loadEscrows();
+    });
+
+    async function loadEscrows() {
+      if (!currentUser) return;
+      const { data, error } = await supabaseClient
+        .from('escrow_orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      const container = document.getElementById('escrow-list');
+      if (error) return (container.innerHTML = `<p class="book-meta">${escapeHtml(error.message)}</p>`);
+
+      allEscrows = data || [];
+      if (!allEscrows.length) return (container.innerHTML = '<p class="book-meta">No escrow handovers yet.</p>');
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Book</th>
+              <th>Amount</th>
+              <th>Meetup Spot</th>
+              <th>Code</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${allEscrows.map((o) => {
+              const isBuyer = o.buyer_id === currentUser.id;
+              const isSeller = o.seller_id === currentUser.id;
+              const isPending = o.status === 'pending_meetup';
+              const safeCode = escapeHtml(o.handover_code);
+              const codeDisplay = isBuyer || isAdminUser
+                ? `<span class="code-chip">${safeCode}</span><button type="button" class="btn-copy" onclick="copyCode('${safeCode}')">Copy</button>`
+                : '<span class="book-meta">Ask buyer</span>';
+
+              let actions = '—';
+              if (isPending && isSeller) actions = `<button type="button" class="btn btn-primary" style="padding:0.35rem 0.6rem; font-size:0.78rem;" onclick="verifyEscrowCode('${o.id}')">Release</button>`;
+              else if (isPending && isBuyer) actions = `<button type="button" class="btn btn-danger" onclick="cancelEscrow('${o.id}')">Cancel</button>`;
+
+              return `
+                <tr>
+                  <td><strong>${isBuyer ? 'Buyer' : isSeller ? 'Seller' : 'Admin'}</strong></td>
+                  <td>${escapeHtml(o.book_title)}</td>
+                  <td>GH₵ ${Number(o.amount || 0).toFixed(2)}</td>
+                  <td class="book-meta">${escapeHtml(o.meetup_spot || '—')}</td>
+                  <td style="white-space:nowrap;">${codeDisplay}</td>
+                  <td><span class="pill-status ${o.status}">${o.status.replace('_', ' ')}</span></td>
+                  <td>${actions}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.verifyEscrowCode = async function (orderId) {
+      const order = allEscrows.find((o) => o.id === orderId);
+      if (!order) return;
+
+      const entered = window.prompt(`Enter the buyer's handover code for "${order.book_title}" (e.g. CS-1234):`);
+      if (!entered) return;
+
+      const msgEl = document.getElementById('escrow-message');
+      if (entered.trim().toUpperCase() !== order.handover_code.toUpperCase()) {
+        showToast('Code did not match', 'err');
+        return showMsg(msgEl, 'Handover code does not match. Ask the buyer to double-check.', 'err');
+      }
+
+      const { error } = await supabaseClient.from('escrow_orders').update({ status: 'completed' }).eq('id', orderId);
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(msgEl, error.message, 'err');
+      }
+      if (order.book_id) {
+        await supabaseClient.from('books').update({ status: 'sold' }).eq('id', order.book_id);
+        await loadBooks();
+      }
+      showMsg(msgEl, 'Handover verified! Escrow completed and book marked sold.', 'ok');
+      showToast('Escrow completed!');
+      await loadEscrows();
+    };
+
+    window.cancelEscrow = async function (orderId) {
+      const { error } = await supabaseClient.from('escrow_orders').update({ status: 'cancelled' }).eq('id', orderId);
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(document.getElementById('escrow-message'), error.message, 'err');
+      }
+      showToast('Escrow cancelled');
+      await loadEscrows();
+    };
+
+    document.getElementById('refresh-escrow-btn').addEventListener('click', loadEscrows);
+
+    // Wanted Board
+    async function loadWanted() {
+      const { data, error } = await supabaseClient.from('wanted').select('*').order('created_at', { ascending: false });
+      if (error) return (document.getElementById('wanted-list').innerHTML = `<p class="book-meta">${escapeHtml(error.message)}</p>`);
+      allWanted = data || [];
+      renderWanted();
+    }
+
+    function renderWanted() {
+      const container = document.getElementById('wanted-list');
+      if (!allWanted.length) return (container.innerHTML = '<p class="book-meta">No wanted requests yet.</p>');
+      container.innerHTML = allWanted.map((w) => {
+        const canDelete = (currentUser && w.user_id === currentUser.id) || isAdminUser;
+        const budget = w.max_budget != null ? `Max GH₵ ${Number(w.max_budget).toFixed(2)}` : 'Budget open';
+        return `
+          <div class="wanted-item">
+            <div>
+              <strong>${escapeHtml(w.title)}</strong>
+              <div class="book-meta">${escapeHtml(w.subject || 'General')} · ${budget} · Posted by ${escapeHtml(w.user_name || 'Student')}</div>
+              ${w.note ? `<div class="book-meta" style="margin-top:0.25rem;">${escapeHtml(w.note)}</div>` : ''}
+            </div>
+            ${canDelete ? `<button type="button" class="btn btn-danger" onclick="deleteWanted('${w.id}')">${isAdminUser && w.user_id !== currentUser?.id ? 'Remove' : 'Delete'}</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    wantedForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('wanted-message');
+      const btn = document.getElementById('wanted-submit-btn');
+      if (!currentUser) return showMsg(msgEl, 'Log in first.', 'err');
+
+      btn.disabled = true;
+      btn.textContent = 'Posting...';
+
+      const budgetVal = document.getElementById('wanted-budget').value;
+      const { error } = await supabaseClient.from('wanted').insert({
+        title: document.getElementById('wanted-title').value.trim(),
+        subject: document.getElementById('wanted-subject').value.trim() || null,
+        max_budget: budgetVal !== '' ? Number(budgetVal) : null,
+        note: document.getElementById('wanted-note').value.trim() || null,
+        user_id: currentUser.id,
+        user_name: currentUser.user_metadata?.full_name || currentUser.email
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Post Wanted Request';
+
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(msgEl, error.message, 'err');
+      }
+      e.target.reset();
+      showMsg(msgEl, 'Wanted request posted!', 'ok');
+      showToast('Wanted request posted!');
+      await loadWanted();
+    });
+
+    window.deleteWanted = async function (id) {
+      const { error } = await supabaseClient.from('wanted').delete().eq('id', id);
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(document.getElementById('wanted-message'), error.message, 'err');
+      }
+      showToast('Wanted post removed');
+      await loadWanted();
+    };
+
+    document.getElementById('refresh-wanted-btn').addEventListener('click', loadWanted);
+
+    // Swaps
+    const swapModal = document.getElementById('swap-modal');
+    const swapModalMsg = document.getElementById('swap-modal-msg');
+
+    window.openSwapModal = function (targetBookId) {
+      if (!currentUser) return switchView('account');
+      activeTargetBook = allBooks.find((b) => b.id === targetBookId);
+      if (!activeTargetBook || activeTargetBook.status === 'sold') return;
+
+      const myBooks = allBooks.filter((b) => b.seller_id === currentUser.id && b.status !== 'sold');
+      const select = document.getElementById('swap-offered-book');
+      swapModalMsg.className = 'message';
+      document.getElementById('swap-target-label').textContent =
+        `Trading for "${activeTargetBook.title}" (by ${activeTargetBook.seller_name || 'Student'})`;
+
+      if (!myBooks.length) {
+        select.innerHTML = '<option value="">You need an available listed book first</option>';
+        document.getElementById('swap-submit-btn').disabled = true;
+      } else {
+        select.innerHTML = myBooks.map((b) => `<option value="${b.id}">${escapeHtml(b.title)} (GH₵ ${Number(b.price || 0).toFixed(2)})</option>`).join('');
+        document.getElementById('swap-submit-btn').disabled = false;
+      }
+
+      swapModal.classList.add('show');
+    };
+
+    document.getElementById('swap-cancel-btn').addEventListener('click', () => {
+      swapModal.classList.remove('show');
+      activeTargetBook = null;
+    });
+
+    document.getElementById('swap-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeTargetBook) return;
+      const offeredId = document.getElementById('swap-offered-book').value;
+      const offeredBook = allBooks.find((b) => b.id === offeredId);
+      if (!offeredBook) return showMsg(swapModalMsg, 'Pick one of your books first.', 'err');
+
+      const btn = document.getElementById('swap-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      const { error } = await supabaseClient.from('swaps').insert({
+        target_book_id: activeTargetBook.id,
+        offered_book_id: offeredBook.id,
+        target_owner_id: activeTargetBook.seller_id,
+        proposer_id: currentUser.id,
+        target_book_title: activeTargetBook.title,
+        offered_book_title: offeredBook.title,
+        proposer_name: currentUser.user_metadata?.full_name || currentUser.email,
+        target_owner_name: activeTargetBook.seller_name || 'Student',
+        note: document.getElementById('swap-note').value.trim() || null
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Send Proposal';
+
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(swapModalMsg, error.message, 'err');
+      }
+
+      e.target.reset();
+      swapModal.classList.remove('show');
+      switchView('swaps');
+      showMsg(document.getElementById('swaps-message'), 'Swap proposal sent!', 'ok');
+      showToast('Swap proposal sent!');
+      await loadSwaps();
+    });
+
+    async function loadSwaps() {
+      if (!currentUser) return;
+      const { data, error } = await supabaseClient.from('swaps').select('*').order('created_at', { ascending: false });
+      const container = document.getElementById('swaps-list');
+      if (error) return (container.innerHTML = `<p class="book-meta">${escapeHtml(error.message)}</p>`);
+      const rows = data || [];
+      if (!rows.length) return (container.innerHTML = '<p class="book-meta">No swap proposals yet.</p>');
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Offered Book</th>
+              <th>Target Book</th>
+              <th>Note</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((s) => {
+              const isIncoming = s.target_owner_id === currentUser.id;
+              const isPending = s.status === 'pending';
+              let actions = '—';
+              if (isPending && isIncoming) {
+                actions = `
+                  <button type="button" class="btn btn-primary" style="padding:0.35rem 0.6rem; font-size:0.78rem;" onclick="updateSwapStatus('${s.id}', 'accepted')">Accept</button>
+                  <button type="button" class="btn btn-danger" onclick="updateSwapStatus('${s.id}', 'declined')">Decline</button>
+                `;
+              } else if (isPending && !isIncoming) {
+                actions = `<button type="button" class="btn btn-danger" onclick="updateSwapStatus('${s.id}', 'cancelled')">Cancel</button>`;
+              }
+              return `
+                <tr>
+                  <td><strong>${isIncoming ? 'Incoming' : 'Outgoing'}</strong></td>
+                  <td>${escapeHtml(s.offered_book_title)}</td>
+                  <td>${escapeHtml(s.target_book_title)}</td>
+                  <td class="book-meta">${escapeHtml(s.note || '—')}</td>
+                  <td><span class="pill-status ${s.status}">${s.status}</span></td>
+                  <td>${actions}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.updateSwapStatus = async function (swapId, status) {
+      const { error } = await supabaseClient.from('swaps').update({ status }).eq('id', swapId);
+      if (error) {
+        showToast(error.message, 'err');
+        return showMsg(document.getElementById('swaps-message'), error.message, 'err');
+      }
+      showToast(`Swap ${status}`);
+      await loadSwaps();
+    };
+
+    document.getElementById('refresh-swaps-btn').addEventListener('click', loadSwaps);
+    document.getElementById('search-input').addEventListener('input', renderCatalog);
+    document.getElementById('condition-filter').addEventListener('change', renderCatalog);
+    document.getElementById('sort-filter').addEventListener('change', renderCatalog);
+
+    async function init() {
+      const safetyTimer = window.setTimeout(dismissSplash, 1400);
+      try {
+        await Promise.all([loadBooks(), loadWanted()]);
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        renderSession(session);
+        supabaseClient.auth.onAuthStateChange((_e, nextSession) => renderSession(nextSession));
+      } finally {
+        window.clearTimeout(safetyTimer);
+        window.setTimeout(dismissSplash, 180);
+      }
+    }
+
+    init();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
