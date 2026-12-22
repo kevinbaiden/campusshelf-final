@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusShelf — Student Textbook Marketplace</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #0f766e;
+      --accent-ink: #ffffff;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    main { max-width: 1120px; margin: 1.25rem auto; padding: 0 1rem 3rem; }
+    nav.main-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    button, input, select, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      padding: 0.5rem 0.75rem;
+    }
+    button {
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.active { outline: 2px solid var(--accent); background: #ecfdf5; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.9rem;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.9rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
+    .chip {
+      font-size: 0.78rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.22rem 0.6rem;
+      cursor: pointer;
+      background: #fff;
+    }
+    .chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .stack { display: flex; flex-direction: column; gap: 0.6rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+    .toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background: #111827;
+      color: #fff;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      z-index: 50;
+      display: none;
+    }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      max-width: 460px;
+      width: 94%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <span class="brand">CampusShelf</span>
+      <span class="badge ok">Escrow + 48h Safety Net</span>
+    </div>
+    <div id="auth-bar" class="row">
+      <input id="auth-email" type="email" placeholder="Email" />
+      <input id="auth-password" type="password" placeholder="Password" />
+      <button id="btn-signin" class="primary" type="button">Sign In</button>
+      <button id="btn-signup" type="button">Sign Up</button>
+      <button id="btn-google" type="button">Continue with Google</button>
+    </div>
+    <div id="user-bar" class="row" style="display:none;">
+      <span id="user-email" class="muted"></span>
+      <button id="btn-signout" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="main-tabs">
+      <button type="button" data-view="catalog" class="active">Catalog</button>
+      <button type="button" data-view="list-book">List / Donate Book</button>
+      <button type="button" data-view="wanted">Wanted Board</button>
+      <button type="button" data-view="deals">My Deals & Escrow</button>
+      <button type="button" data-view="admin" id="nav-admin" style="display:none;">Admin Dashboard</button>
+    </nav>
+
+    <!-- CATALOG -->
+    <section id="view-catalog">
+      <div class="card row">
+        <input id="search-input" type="search" placeholder="Search title or subject..." style="flex:1; min-width:200px;" />
+        <select id="filter-type">
+          <option value="all">All Listings</option>
+          <option value="sale">For Sale</option>
+          <option value="donation">Free / Donations</option>
+        </select>
+        <button id="btn-reload-catalog" type="button">Refresh</button>
+      </div>
+      <div id="catalog-grid" class="grid"></div>
+    </section>
+
+    <!-- LIST / DONATE -->
+    <section id="view-list-book" style="display:none;">
+      <form id="listing-form" class="card stack">
+        <h2 style="margin:0;">Create Listing or Donation</h2>
+        <label class="row">
+          <input id="list-is-donation" type="checkbox" />
+          <strong>Free / Donation (GHS 0 — bypasses escrow, 1 claim / 7 days limit)</strong>
+        </label>
+
+        <select id="list-ref-book">
+          <option value="">Select reference textbook (optional price guide)</option>
+        </select>
+        <input id="list-title" type="text" placeholder="Book Title (e.g., Aki-Ola Core Maths)" required />
+        <input id="list-subject" type="text" placeholder="Subject (e.g., Core Maths)" required />
+
+        <div class="row">
+          <select id="list-condition">
+            <option value="like_new">Like New (~70–75% retail)</option>
+            <option value="good" selected>Good (~50–60% retail)</option>
+            <option value="fair">Fair (~35–45% retail)</option>
+          </select>
+          <input id="list-price" type="number" step="0.01" min="0" placeholder="Price (GHS)" required />
+        </div>
+        <div id="price-nudge" class="muted"></div>
+
+        <div>
+          <div class="muted">Condition Tags (tap to toggle)</div>
+          <div id="condition-chips" class="chips"></div>
+        </div>
+
+        <textarea id="list-notes" rows="3" maxlength="300" placeholder="Extra details: torn cover, missing pages, edition. No phone numbers or WhatsApp links."></textarea>
+
+        <div class="stack">
+          <span class="muted">3 Realistic Photos (cover/first page, inside page, spine/damage — copyright page optional)</span>
+          <input id="photo-1" type="file" accept="image/*" required />
+          <input id="photo-2" type="file" accept="image/*" required />
+          <input id="photo-3" type="file" accept="image/*" required />
+        </div>
+
+        <button class="primary" type="submit">Publish Listing</button>
+      </form>
+    </section>
+
+    <!-- WANTED BOARD -->
+    <section id="view-wanted" style="display:none;">
+      <form id="wanted-form" class="card row">
+        <input id="wanted-title" type="text" placeholder="Book you need..." required style="flex:1; min-width:200px;" />
+        <input id="wanted-subject" type="text" placeholder="Subject" required />
+        <button class="primary" type="submit">Post Request</button>
+      </form>
+      <div id="wanted-list" class="stack"></div>
+    </section>
+
+    <!-- DEALS & ESCROW -->
+    <section id="view-deals" style="display:none;">
+      <div id="deals-list" class="stack"></div>
+    </section>
+
+    <!-- ROLE-GATED ADMIN -->
+    <section id="view-admin" style="display:none;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 style="margin:0;">Role-Gated Admin Console</h2>
+            <div id="admin-role-label" class="muted"></div>
+          </div>
+          <button id="admin-refresh" type="button">Refresh</button>
+        </div>
+        <div id="admin-tabs" class="row" style="margin-top:0.75rem;"></div>
+      </div>
+      <div id="admin-panel" class="card"></div>
+    </section>
+  </main>
+
+  <!-- OFFER / ESCROW DIALOG -->
+  <dialog id="offer-dialog">
+    <form id="offer-form" class="stack" method="dialog">
+      <h3 id="offer-title" style="margin:0;">Make an Offer</h3>
+      <input type="hidden" id="offer-listing-id" />
+      <input type="hidden" id="offer-seller-id" />
+      <label class="muted">Offer Type</label>
+      <select id="offer-type">
+        <option value="cash">Escrow Cash Purchase</option>
+        <option value="swap">Book Swap</option>
+        <option value="swap_topup">Book Swap + Cash Top-Up</option>
+      </select>
+      <label class="muted">Handover Mode (parent-safe)</label>
+      <select id="offer-handover">
+        <option value="campus_dropoff">Safe Public / School Gate Drop-off</option>
+        <option value="buyer_courier">Buyer-Arranged Courier (Bolt/Yango)</option>
+      </select>
+      <input id="offer-amount" type="number" step="0.01" min="0" placeholder="Amount (GHS)" required />
+      <textarea id="offer-note" rows="2" maxlength="250" placeholder="Optional swap book title or note (no phone numbers)"></textarea>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="offer-cancel">Cancel</button>
+        <button type="submit" class="primary">Create Deal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Replace with your project credentials if different
+    const SUPABASE_URL = 'https://oqaxykwodvkxwivtrhmn.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_bxG65n1VrI0MgIDUFGrQ4g_9B7-MNoR';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const CONDITION_TAGS = [
+      'Clean copy',
+      'No missing core chapters',
+      'Highlighted / written in',
+      'Taped / loose spine',
+      'Missing front/back cover',
+    ];
+
+    const ROLE_CONFIG = {
+      ceo: {
+        label: 'CEO / Tech Lead',
+        tabs: [
+          { id: 'overview', label: 'Overview KPIs' },
+          { id: 'audit', label: 'Audit Log' },
+          { id: 'admins', label: 'Admin Roles' },
+        ],
+      },
+      marketing: {
+        label: 'Marketing & Growth',
+        tabs: [
+          { id: 'ref_prices', label: 'Reference Prices' },
+          { id: 'demand', label: 'Supply vs. Demand' },
+        ],
+      },
+      ops: {
+        label: 'Operations & CX',
+        tabs: [
+          { id: 'disputes', label: 'Dispute Queue' },
+          { id: 'active_deals', label: 'Active Handovers' },
+          { id: 'flags', label: 'Moderation Flags' },
+        ],
+      },
+      finance: {
+        label: 'Finance & Escrow',
+        tabs: [
+          { id: 'ledger', label: 'Escrow Ledger' },
+          { id: 'settlements', label: 'Payout & Refund Queue' },
+        ],
+      },
+    };
+
+    let currentUser = null;
+    let currentAdmin = null;
+    let refPrices = [];
+    let selectedTags = new Set();
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function containsBlockedContact(text) {
+      if (!text) return false;
+      const normalized = text.toLowerCase();
+      const phoneRegex = /(\+?233[\s-]?|0)(20|23|24|25|26|27|28|50|53|54|55|56|57|59)[\s-]?\d{3}[\s-]?\d{4}/;
+      const emailRegex = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+      const keywords = ['whatsapp', 'wa.me', 'call me', 'dm me', 'momo direct', 'text me'];
+      return phoneRegex.test(text) || emailRegex.test(text) || keywords.some((k) => normalized.includes(k));
+    }
+
+    function getSuggestedPriceRange(retailPrice, condition) {
+      if (!retailPrice || retailPrice <= 0) return null;
+      const ratios = { like_new: [0.70, 0.75], good: [0.50, 0.60], fair: [0.35, 0.45] };
+      const [minR, maxR] = ratios[condition] || [0.50, 0.60];
+      return { min: Math.round(retailPrice * minR), max: Math.round(retailPrice * maxR), retail: retailPrice };
+    }
+
+    function formatAutoReleaseCountdown(autoReleaseAt) {
+      if (!autoReleaseAt) return '';
+      const diff = new Date(autoReleaseAt).getTime() - Date.now();
+      if (diff <= 0) return 'Ready for auto-release';
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      return `Auto-releases in ${h}h ${m}m`;
+    }
+
+    function validateImageResolution(file, minDim = 300) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(Math.max(img.width, img.height) >= minDim);
+        img.onerror = () => resolve(false);
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    // Navigation
+    document.querySelectorAll('nav.main-tabs button[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('nav.main-tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+        ['catalog', 'list-book', 'wanted', 'deals', 'admin'].forEach((v) => {
+          document.getElementById(`view-${v}`).style.display = v === view ? 'block' : 'none';
+        });
+        if (view === 'catalog') loadCatalog();
+        if (view === 'wanted') loadWanted();
+        if (view === 'deals') loadDeals();
+        if (view === 'admin' && currentAdmin) loadAdminTab(ROLE_CONFIG[currentAdmin.role].tabs[0].id);
+      });
+    });
+
+    // Auth
+    document.getElementById('btn-google').onclick = async () => {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname },
+      });
+      if (error) toast(error.message);
+    };
+
+    document.getElementById('btn-signin').onclick = async () => {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) toast(error.message);
+    };
+
+    document.getElementById('btn-signup').onclick = async () => {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { error } = await sb.auth.signUp({ email, password });
+      if (error) toast(error.message);
+      else toast('Check your email to confirm your account.');
+    };
+
+    document.getElementById('btn-signout').onclick = async () => {
+      await sb.auth.signOut();
+    };
+
+    async function syncAuthState() {
+      const { data: { user } } = await sb.auth.getUser();
+      currentUser = user;
+      document.getElementById('auth-bar').style.display = user ? 'none' : 'flex';
+      document.getElementById('user-bar').style.display = user ? 'flex' : 'none';
+      document.getElementById('user-email').textContent = user ? user.email : '';
+
+      currentAdmin = null;
+      document.getElementById('nav-admin').style.display = 'none';
+
+      if (user) {
+        const { data: adminRow } = await sb
+          .from('admin_users')
+          .select('user_id, email, role, is_active')
+          .eq('user_id', user.id)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (adminRow && ROLE_CONFIG[adminRow.role]) {
+          currentAdmin = adminRow;
+          document.getElementById('nav-admin').style.display = 'inline-block';
+          document.getElementById('admin-role-label').textContent = `${ROLE_CONFIG[adminRow.role].label} • ${adminRow.email}`;
+        }
+      }
+      loadCatalog();
+    }
+
+    sb.auth.onAuthStateChange(() => syncAuthState());
+
+    // Condition chips + price nudge
+    const chipsEl = document.getElementById('condition-chips');
+    CONDITION_TAGS.forEach((tag) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'chip';
+      el.textContent = tag;
+      el.onclick = () => {
+        if (selectedTags.has(tag)) selectedTags.delete(tag);
+        else selectedTags.add(tag);
+        el.classList.toggle('selected', selectedTags.has(tag));
+      };
+      chipsEl.appendChild(el);
+    });
+
+    function updatePriceNudge() {
+      const isDonation = document.getElementById('list-is-donation').checked;
+      const priceInput = document.getElementById('list-price');
+      const nudgeEl = document.getElementById('price-nudge');
+      if (isDonation) {
+        priceInput.value = '0';
+        priceInput.disabled = true;
+        nudgeEl.textContent = 'Donation mode: listed as Free (GHS 0).';
+        return;
+      }
+      priceInput.disabled = false;
+      const refId = document.getElementById('list-ref-book').value;
+      const cond = document.getElementById('list-condition').value;
+      const ref = refPrices.find((r) => r.id === refId);
+      if (!ref) {
+        nudgeEl.textContent = '';
+        return;
+      }
+      const range = getSuggestedPriceRange(Number(ref.retail_price), cond);
+      const entered = Number(priceInput.value || 0);
+      const warn = entered > range.retail ? ' — Warning: priced above retail!' : '';
+      nudgeEl.textContent = `Typical retail: GHS ${range.retail}. Suggested: GHS ${range.min}–${range.max}${warn}`;
+    }
+
+    document.getElementById('list-is-donation').onchange = updatePriceNudge;
+    document.getElementById('list-ref-book').onchange = (e) => {
+      const ref = refPrices.find((r) => r.id === e.target.value);
+      if (ref) {
+        document.getElementById('list-title').value = ref.title;
+        document.getElementById('list-subject').value = ref.subject;
+      }
+      updatePriceNudge();
+    };
+    document.getElementById('list-condition').onchange = updatePriceNudge;
+    document.getElementById('list-price').oninput = updatePriceNudge;
+
+    async function loadRefPrices() {
+      const { data } = await sb.from('book_reference_prices').select('id, title, subject, retail_price').order('title');
+      refPrices = data || [];
+      const sel = document.getElementById('list-ref-book');
+      sel.innerHTML = '<option value="">Select reference textbook (optional price guide)</option>' +
+        refPrices.map((r) => `<option value="${r.id}">${r.title} (GHS ${Number(r.retail_price).toFixed(0)})</option>`).join('');
+    }
+
+    // Catalog
+    async function loadCatalog() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const type = document.getElementById('filter-type').value;
+
+      const [{ data: listings, error }, { data: trustRows }] = await Promise.all([
+        sb.from('listings').select('*').order('created_at', { ascending: false }),
+        sb.from('seller_trust_summary').select('*'),
+      ]);
+
+      const grid = document.getElementById('catalog-grid');
+      if (error) {
+        grid.innerHTML = `<div class="card">Catalog unavailable: ${error.message}</div>`;
+        return;
+      }
+
+      const trustMap = new Map((trustRows || []).map((t) => [t.seller_id, t]));
+      const filtered = (listings || []).filter((item) => {
+        const matchesQ = !q || `${item.title} ${item.subject}`.toLowerCase().includes(q);
+        const matchesType =
+          type === 'all' ||
+          (type === 'donation' && item.is_donation) ||
+          (type === 'sale' && !item.is_donation);
+        return matchesQ && matchesType;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="card">No matching books yet.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const trust = trustMap.get(item.seller_id);
+        const badge = item.is_donation
+          ? '<span class="badge ok">Free / Donation</span>'
+          : `<span class="badge">GHS ${Number(item.price || 0).toFixed(2)}</span>`;
+        const verified = trust?.verified_seller_badge ? '<span class="badge ok">Verified Seller</span>' : '';
+        const tags = (item.condition_tags || []).map((t) => `<span class="chip">${t}</span>`).join('');
+        const actionBtn = item.is_donation
+          ? `<button class="primary" onclick="claimDonation('${item.id}')">Claim Free Book</button>`
+          : `<button class="primary" onclick="openOfferModal('${item.id}', '${item.seller_id}', '${item.title.replace(/'/g, '')}', ${Number(item.price || 0)})">Make Offer / Escrow</button>`;
+
+        return `
+          <div class="card stack">
+            <div class="row" style="justify-content:space-between;">
+              <strong>${item.title}</strong>
+              ${badge}
+            </div>
+            <div class="muted">${item.subject} ${verified}</div>
+            <div class="chips">${tags}</div>
+            ${item.notes ? `<p class="muted" style="margin:0;">${item.notes}</p>` : ''}
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('search-input').oninput = loadCatalog;
+    document.getElementById('filter-type').onchange = loadCatalog;
+    document.getElementById('btn-reload-catalog').onclick = loadCatalog;
+
+    // Create Listing
+    document.getElementById('listing-form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return toast('Sign in first.');
+
+      const notes = document.getElementById('list-notes').value.trim();
+      if (containsBlockedContact(notes)) {
+        return toast('Remove phone numbers or WhatsApp links from notes until escrow payment.');
+      }
+
+      const files = [
+        document.getElementById('photo-1').files[0],
+        document.getElementById('photo-2').files[0],
+        document.getElementById('photo-3').files[0],
+      ];
+      for (const f of files) {
+        if (!f || !(await validateImageResolution(f))) {
+          return toast('Each photo must be clear (at least 300px).');
+        }
+      }
+
+      const photoUrls = [];
+      for (let i = 0; i < files.length; i++) {
+        const path = `${currentUser.id}/${Date.now()}_${i}_${files[i].name}`;
+        const { error: upErr } = await sb.storage.from('listing-photos').upload(path, files[i]);
+        if (upErr) return toast(`Photo upload failed: ${upErr.message}`);
+        const { data: pub } = sb.storage.from('listing-photos').getPublicUrl(path);
+        photoUrls.push(pub.publicUrl);
+      }
+
+      const isDonation = document.getElementById('list-is-donation').checked;
+      const payload = {
+        seller_id: currentUser.id,
+        title: document.getElementById('list-title').value.trim(),
+        subject: document.getElementById('list-subject').value.trim(),
+        condition: document.getElementById('list-condition').value,
+        price: isDonation ? 0 : Number(document.getElementById('list-price').value),
+        is_donation: isDonation,
+        condition_tags: Array.from(selectedTags),
+        notes: notes || null,
+        photo_urls: photoUrls,
+      };
+
+      const { error } = await sb.from('listings').insert(payload);
+      if (error) return toast(error.message);
+      toast('Listing published.');
+      e.target.reset();
+      selectedTags.clear();
+      document.querySelectorAll('#condition-chips .chip').forEach((c) => c.classList.remove('selected'));
+      updatePriceNudge();
+      loadCatalog();
+    };
+
+    async function claimDonation(listingId) {
+      if (!currentUser) return toast('Sign in first.');
+      const { error } = await sb.rpc('claim_donation_listing', { p_listing_id: listingId });
+      if (error) return toast(error.message);
+      toast('Free book claimed (1 per 7 days limit recorded).');
+    }
+
+    // Offer / Deal Modal
+    function openOfferModal(listingId, sellerId, title, price) {
+      if (!currentUser) return toast('Sign in first.');
+      document.getElementById('offer-listing-id').value = listingId;
+      document.getElementById('offer-seller-id').value = sellerId;
+      document.getElementById('offer-title').textContent = `Deal: ${title}`;
+      document.getElementById('offer-amount').value = price;
+      document.getElementById('offer-dialog').showModal();
+    }
+    document.getElementById('offer-cancel').onclick = () => document.getElementById('offer-dialog').close();
+
+    document.getElementById('offer-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const note = document.getElementById('offer-note').value.trim();
+      if (containsBlockedContact(note)) {
+        return toast('Keep contact details out of offers until payment.');
+      }
+      const { error } = await sb.from('escrow_orders').insert({
+        listing_id: document.getElementById('offer-listing-id').value,
+        buyer_id: currentUser.id,
+        seller_id: document.getElementById('offer-seller-id').value,
+        offer_type: document.getElementById('offer-type').value,
+        handover_mode: document.getElementById('offer-handover').value,
+        amount: Number(document.getElementById('offer-amount').value),
+        offer_note: note || null,
+        status: 'paid',
+      });
+      document.getElementById('offer-dialog').close();
+      if (error) return toast(error.message);
+      toast('Escrow deal created.');
+      loadDeals();
+    };
+
+    // Wanted Board
+    async function loadWanted() {
+      const { data, error } = await sb.from('wanted_requests').select('*').order('created_at', { ascending: false });
+      const el = document.getElementById('wanted-list');
+      if (error) return (el.innerHTML = `<div class="card">${error.message}</div>`);
+      el.innerHTML = (data || []).map((w) => `
+        <div class="card"><strong>${w.title}</strong> <span class="muted">• ${w.subject}</span></div>
+      `).join('') || '<div class="card">No requests yet.</div>';
+    }
+
+    document.getElementById('wanted-form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return toast('Sign in first.');
+      const { error } = await sb.from('wanted_requests').insert({
+        user_id: currentUser.id,
+        title: document.getElementById('wanted-title').value.trim(),
+        subject: document.getElementById('wanted-subject').value.trim(),
+      });
+      if (error) return toast(error.message);
+      e.target.reset();
+      loadWanted();
+    };
+
+    // Deals & Escrow Actions
+    async function loadDeals() {
+      const el = document.getElementById('deals-list');
+      if (!currentUser) return (el.innerHTML = '<div class="card">Sign in to view your deals.</div>');
+      const { data, error } = await sb
+        .from('escrow_orders')
+        .select('*')
+        .or(`buyer_id.eq.${currentUser.id},seller_id.eq.${currentUser.id}`)
+        .order('created_at', { ascending: false });
+      if (error) return (el.innerHTML = `<div class="card">${error.message}</div>`);
+      if (!data?.length) return (el.innerHTML = '<div class="card">No active deals.</div>');
+
+      el.innerHTML = data.map((o) => {
+        const isSeller = o.seller_id === currentUser.id;
+        const isBuyer = o.buyer_id === currentUser.id;
+        const countdown = o.status === 'handed_over' && o.auto_release_at
+          ? `<span class="badge warn">${formatAutoReleaseCountdown(o.auto_release_at)}</span>`
+          : '';
+        return `
+          <div class="card stack">
+            <div class="row" style="justify-content:space-between;">
+              <strong>Order ${o.id.slice(0, 8)}…</strong>
+              <span class="badge">${o.status}</span>
+            </div>
+            <div class="muted">Handover: ${o.handover_mode} • Amount: GHS ${Number(o.amount || 0).toFixed(2)} ${countdown}</div>
+            <div class="row">
+              ${isSeller && o.status === 'paid' ? `<button class="primary" onclick="sellerHandover('${o.id}')">Mark Handed Over</button>` : ''}
+              ${isBuyer && ['paid', 'handed_over'].includes(o.status) ? `<button class="primary" onclick="buyerConfirm('${o.id}')">Confirm & Release</button>` : ''}
+              ${isBuyer && ['paid', 'handed_over'].includes(o.status) ? `<button class="danger" onclick="buyerDispute('${o.id}')">Report Issue</button>` : ''}
+              ${o.status === 'completed' ? `<button onclick="leaveRating('${o.id}', '${isBuyer ? o.seller_id : o.buyer_id}')">Rate Deal</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function sellerHandover(orderId) {
+      const { error } = await sb.rpc('mark_order_handed_over', { p_order_id: orderId, p_proof_url: null });
+      if (error) return toast(error.message);
+      toast('Handover marked; 48h auto-release started.');
+      loadDeals();
+    }
+
+    async function buyerConfirm(orderId) {
+      const { error } = await sb.rpc('confirm_escrow_delivery', { p_order_id: orderId });
+      if (error) return toast(error.message);
+      toast('Delivery confirmed.');
+      loadDeals();
+    }
+
+    async function buyerDispute(orderId) {
+      const reason = prompt('Describe the issue (pauses auto-release for Ops review):');
+      if (!reason) return;
+      const { error } = await sb.rpc('open_escrow_dispute', { p_order_id: orderId, p_reason: reason });
+      if (error) return toast(error.message);
+      toast('Dispute opened; timer paused.');
+      loadDeals();
+    }
+
+    async function leaveRating(orderId, revieweeId) {
+      const stars = Number(prompt('Rating (1 to 5):'));
+      if (![1, 2, 3, 4, 5].includes(stars)) return toast('Enter 1–5.');
+      const comment = prompt('Optional short note:') || null;
+      const { error } = await sb.from('ratings').insert({
+        order_id: orderId,
+        reviewer_id: currentUser.id,
+        reviewee_id: revieweeId,
+        stars,
+        tags: [],
+        comment,
+      });
+      if (error) return toast(error.message);
+      toast('Rating saved.');
+    }
+
+    // Role-Gated Admin
+    function renderAdminTabs() {
+      const cfg = ROLE_CONFIG[currentAdmin.role];
+      const tabsEl = document.getElementById('admin-tabs');
+      tabsEl.innerHTML = cfg.tabs
+        .map((t, i) => `<button type="button" data-atab="${t.id}" class="${i === 0 ? 'active' : ''}">${t.label}</button>`)
+        .join('');
+      tabsEl.querySelectorAll('button').forEach((b) => {
+        b.onclick = () => loadAdminTab(b.dataset.atab);
+      });
+    }
+
+    document.getElementById('admin-refresh').onclick = () => {
+      const active = document.querySelector('#admin-tabs button.active');
+      if (active) loadAdminTab(active.dataset.atab);
+    };
+
+    async function loadAdminTab(tabId) {
+      if (!currentAdmin) return;
+      renderAdminTabs();
+      document.querySelectorAll('#admin-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.atab === tabId));
+      const panel = document.getElementById('admin-panel');
+      panel.innerHTML = 'Loading...';
+
+      if (tabId === 'overview') {
+        const [{ count: flags }, { count: logs }] = await Promise.all([
+          sb.from('moderation_flags').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+          sb.from('audit_logs').select('*', { count: 'exact', head: true }),
+        ]);
+        panel.innerHTML = `<div class="grid"><div class="card"><strong>Open Flags</strong><h3>${flags ?? 0}</h3></div><div class="card"><strong>Audit Events</strong><h3>${logs ?? 0}</h3></div></div>`;
+      } else if (tabId === 'audit') {
+        const { data, error } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(30);
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = `<table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Target</th></tr></thead><tbody>${
+          (data || []).map((r) => `<tr><td>${new Date(r.created_at).toLocaleString()}</td><td>${r.actor_role}</td><td>${r.action}</td><td>${r.target_id}</td></tr>`).join('')
+        }</tbody></table>`;
+      } else if (tabId === 'admins') {
+        const { data, error } = await sb.from('admin_users').select('email,role,is_active').order('created_at');
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = `<ul>${(data || []).map((a) => `<li><strong>${a.role.toUpperCase()}</strong> — ${a.email} (${a.is_active ? 'active' : 'off'})</li>`).join('')}</ul>`;
+      } else if (tabId === 'ref_prices') {
+        const { data, error } = await sb.from('book_reference_prices').select('*').order('title');
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = `<table><thead><tr><th>Title</th><th>Subject</th><th>Retail</th></tr></thead><tbody>${
+          (data || []).map((b) => `<tr><td>${b.title}</td><td>${b.subject}</td><td>GHS ${Number(b.retail_price).toFixed(2)}</td></tr>`).join('')
+        }</tbody></table>`;
+      } else if (tabId === 'demand') {
+        const { data, error } = await sb.from('wanted_requests').select('title,subject,created_at').order('created_at', { ascending: false });
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = `<ul>${(data || []).map((w) => `<li>${w.title} (${w.subject})</li>`).join('')}</ul>`;
+      } else if (tabId === 'disputes') {
+        const { data, error } = await sb.from('escrow_orders').select('*').eq('disputed', true);
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = (data || []).map((o) => `
+          <div class="card stack">
+            <strong>Order ${o.id}</strong>
+            <div class="muted">Reason: ${o.dispute_reason || '—'} • Rec: ${o.ops_recommendation || 'pending'}</div>
+            <div class="row">
+              <button onclick="opsRec('${o.id}','release')">Recommend Release</button>
+              <button onclick="opsRec('${o.id}','refund')">Recommend Refund</button>
+            </div>
+          </div>
+        `).join('') || 'No disputes.';
+      } else if (tabId === 'active_deals') {
+        const { data, error } = await sb.from('escrow_orders').select('*').in('status', ['paid', 'handed_over']).eq('disputed', false);
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = (data || []).map((o) => `<div class="card">${o.id.slice(0, 8)}… — ${o.status} (${o.handover_mode})</div>`).join('') || 'No active handovers.';
+      } else if (tabId === 'flags') {
+        const { data, error } = await sb.from('moderation_flags').select('*').eq('status', 'open');
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = (data || []).map((f) => `<div class="card">${f.target_type}:${f.target_id} — ${f.reason}</div>`).join('') || 'No open flags.';
+      } else if (tabId === 'ledger') {
+        const { data, error } = await sb.from('escrow_orders').select('status,amount');
+        if (error) return (panel.innerHTML = error.message);
+        const summary = (data || []).reduce((acc, r) => {
+          acc[r.status] = (acc[r.status] || 0) + Number(r.amount || 0);
+          return acc;
+        }, {});
+        panel.innerHTML = `<pre>${JSON.stringify(summary, null, 2)}</pre>`;
+      } else if (tabId === 'settlements') {
+        const { data, error } = await sb.from('escrow_orders').select('*').or('status.eq.completed,and(disputed.eq.true,ops_recommendation.not.is.null)');
+        if (error) return (panel.innerHTML = error.message);
+        panel.innerHTML = (data || []).map((o) => `
+          <div class="card row" style="justify-content:space-between;">
+            <span>${o.id.slice(0, 8)}… • ${o.status} • Ops: ${o.ops_recommendation || 'none'}</span>
+            <div class="row">
+              <button class="primary" onclick="finSettle('${o.id}','payout')">Approve Payout</button>
+              <button class="danger" onclick="finSettle('${o.id}','refund')">Approve Refund</button>
+            </div>
+          </div>
+        `).join('') || 'Nothing ready for settlement.';
+      }
+    }
+
+    async function opsRec(orderId, recommendation) {
+      const note = prompt('Optional Ops note:') || null;
+      const { error } = await sb.rpc('ops_set_dispute_recommendation', { p_order_id: orderId, p_recommendation: recommendation, p_note: note });
+      if (error) return toast(error.message);
+      loadAdminTab('disputes');
+    }
+
+    async function finSettle(orderId, outcome) {
+      const { error } = await sb.rpc('finance_settle_order', { p_order_id: orderId, p_outcome: outcome });
+      if (error) return toast(error.message);
+      loadAdminTab('settlements');
+    }
+
+    loadRefPrices();
+    syncAuthState();
+  </script>
+</body>
+</html>
