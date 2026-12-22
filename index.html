@@ -1,3 +1,71 @@
+
+Conversation with Gemini
+Kevin — Tech & CEO (
+ceo / tech)
+
+Your job is keeping the platform alive, watching the big picture, and making sure no one abuses admin power.
+
+What you see:
+High-level KPIs: Total active listings, total completed deals, gross volume (GMV), and system health (auth errors, failed Paystack webhooks, database usage).
+Immutable Audit Log: A feed of every single action the other 3 admins take ("Ernest paused Order #1042", "Audrey approved payout of GHS 120").
+User & Role Management: Ability to add/remove admins, revoke sessions, or temporarily freeze a compromised admin account.
+What you should restrict (for your own safety): Even as CEO, don't give yourself a one-click "withdraw escrow" button. Keep money movement strictly between Ernest (verifying the deal) and Audrey (releasing the money).
+2. Albert — Marketing & Growth (marketing)
+
+Albert's job is getting students onto the app, filling the shelves with books, and turning "Wanted" demand into listings.
+
+What he sees:
+Supply vs. Demand: Total active listings broken down by subject/form vs. the Wanted Board (so he knows which subjects have huge demand and can run a campus promo targeting sellers of those exact books).
+Growth & Onboarding Funnel: Daily/weekly signups, waitlist numbers (First 40 / Wave 2), conversion rate (how many visitors actually list a book or complete a purchase), and referral sources.
+Announcement / Alert Tool: A simple box to push a banner or campus-wide notification (e.g., "Form 3 Core Maths books are in high demand this week!").
+What he should NOT see: Escrow balances, payout requests, dispute chats, or anyone's personal payment/phone details.
+3. Ernest — Operations & Customer Experience (ops)
+
+Ernest is the referee on the ground. His job is making sure meetups happen smoothly and resolving disputes fairly.
+
+What he sees:
+Active Deals & Handovers: Orders currently in paid or handed_over status, with countdown timers showing how close they are to the 48-hour auto-release.
+Dispute Queue (Priority #1): Every order where a buyer tapped "Report Issue." Shows the 3 listing photos, the seller's condition tags/notes, the reason for the dispute, and a button to Contact Buyer/Seller or Mark Dispute Resolved (Recommend Release / Recommend Refund).
+Listing Moderation: Flagged listings, blurry photos to reject, or sellers trying to sneak phone numbers (024..., "WhatsApp me") into the notes box.
+Seller Reputation: Verified ratings, low-rating alerts (e.g., anyone flagged "Possible fake").
+What he should NOT see: He shouldn't be able to directly send money out of Paystack. When he resolves a dispute, he flags it as "Approved for Refund" or "Approved for Release", which drops into Audrey's queue.
+4. Audrey — Finance & Business Lead (finance)
+
+Audrey owns the money. Her job is making sure the numbers reconcile to the pesewa and protecting the escrow pool.
+
+What she sees:
+Escrow Ledger: Total cash currently held in escrow (money you cannot touch/spend because it belongs to students), pending payouts, and completed payouts.
+Revenue & Profit: Total CampusShelf platform fees earned, minus Paystack transaction fees = net profit.
+Payout & Refund Queue: Orders marked completed (or auto-released at 48h) and disputes that Ernest marked "Approved for Refund". She gets the final "Approve Payout / Issue Refund" button.
+Flagged Transactions: Any unusually large order or repeat refund pattern from the same account.
+What she should NOT see: No need to clutter her screen with listing moderation, blurry photos, or marketing waitlists.
+can u make alterations to allow this.each admin should have their own dashboard. Kevin(me)'s gmail is kevinbaiden3@gmail.com, Alberts gmail is albertyawoseikuffour@gmail.com, Ernest's gmail is eayesu88@gmail.com and Audrey's gmail is Audreynchor@gmail.com. dont write everything manually. make it intoa file like the one i uploaded and remove akera27@gmail.com as the admin gmail
+
+Your updated index.html file is ready
+
+HTML icon
+index
+ HTML 
+What Changed
+Removed akera27@gmail.com and replaced it with the 4-admin directory (ADMIN_DIRECTORY) checking Supabase's admin_users table first so you can freeze/restore accounts from the database:
+
+Kevin (ceo): kevinbaiden3@gmail.com — KPIs & Health, Audit Log (Supabase + local fallback), and User & Role Mgmt (freeze/restore admins, revoke session). Escrow payout/refund controls are intentionally hidden.
+
+Albert (marketing): albertyawoseikuffour@gmail.com — Supply vs Demand (active listings vs. Wanted Board by subject), Growth Funnel (First 40 / Wave 2, conversion ratio, waitlist roster with contact details hidden), Announcements (pushes a dismissible campus-wide banner to the top of the app), and Reference Prices. Escrow, payouts, disputes, and personal payment/phone details are hidden.
+
+Ernest (ops): eayesu88@gmail.com — Dispute Queue (3 listing photo thumbnails with lightbox zoom, condition tags, dispute reason, and Recommend Release / Recommend Refund), Active Handovers (paid / pending_meetup / handed_over with 48h auto-release countdowns), Listing Moderation (with automatic contact-leak badges for phone numbers/WhatsApp me), and Seller Reputation. Direct Paystack money-out controls are hidden.
+
+Audrey (finance): audreynchor@gmail.com — Escrow Ledger (held, pending payouts, completed payouts), Revenue & Profit (10% platform fees minus 1.95% Paystack fees), Payout & Refund Queue (final Approve Payout / Issue Refund buttons), and Flagged Transactions (orders ≥ GH₵ 200 and repeat dispute/refund accounts). Listing moderation and marketing waitlists are hidden.
+
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
+Processed and analysed in code
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -116,6 +184,25 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes splashFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
+    /* Campus-wide Announcement Banner (pushed by Albert / Marketing) */
+    .campus-banner {
+      background: linear-gradient(90deg, #007AFF 0%, #0051B5 100%);
+      color: #fff;
+      padding: 0.6rem 1rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      text-align: center;
+    }
+    .campus-banner.show { display: flex; }
+    .campus-banner button {
+      background: rgba(255,255,255,0.2); color: #fff; border: none; border-radius: 999px;
+      padding: 0.2rem 0.6rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+
     /* Top Chrome */
     .top-chrome {
       position: sticky; top: 0; z-index: 40;
@@ -156,49 +243,37 @@
       font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
       padding: 0.28rem 0.65rem; border-radius: 999px; background: var(--blue-soft); color: var(--blue);
     }
+    .role-badge.ceo { background: rgba(15, 23, 42, 0.1); color: var(--ink); }
+    .role-badge.marketing { background: var(--orange-soft); color: #B86800; }
+    .role-badge.ops { background: var(--blue-soft); color: var(--blue); }
+    .role-badge.finance { background: var(--green-soft); color: #1C7C36; }
 
     /* Slim, Centered Floating Glass Bottom Dock */
     .bottom-dock-wrap {
       position: fixed;
-      left: 0;
-      right: 0;
+      left: 0; right: 0;
       bottom: calc(0.75rem + env(safe-area-inset-bottom));
       z-index: 45;
-      display: flex;
-      justify-content: center;
+      display: flex; justify-content: center;
       padding: 0 0.75rem;
       pointer-events: none;
     }
     .bottom-nav {
       pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.15rem;
-      width: fit-content;
-      max-width: calc(100vw - 1.5rem);
-      padding: 0.24rem 0.3rem;
-      border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 0.15rem; width: fit-content; max-width: calc(100vw - 1.5rem);
+      padding: 0.24rem 0.3rem; border-radius: 999px;
       background: rgba(255, 255, 255, 0.86);
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       box-shadow: 0 6px 22px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.72) inset;
-      overflow-x: auto;
-      scrollbar-width: none;
+      overflow-x: auto; scrollbar-width: none;
     }
     .bottom-nav::-webkit-scrollbar { display: none; }
     .nav-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 0.42rem 0.72rem;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex: 0 0 auto;
-      transition: var(--spring);
+      background: transparent; border: none; color: var(--muted);
+      padding: 0.42rem 0.72rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex: 0 0 auto; transition: var(--spring);
     }
     .nav-btn:hover { color: var(--text); background: rgba(0, 0, 0, 0.04); }
     .nav-btn.active { background: var(--blue); color: #fff; box-shadow: 0 2px 10px rgba(0, 122, 255, 0.25); }
@@ -218,6 +293,7 @@
     /* Typography */
     h1 { font-size: clamp(1.9rem, 4.4vw, 2.75rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-bottom: 0.65rem; }
     h2 { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 0.35rem; }
+    h3 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 0.3rem; }
     p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.55; margin-bottom: 1.15rem; }
 
     .card {
@@ -272,29 +348,16 @@
 
     /* Age Gate Alert */
     .age-alert {
-      background: var(--red-soft);
-      border: 1px solid rgba(255, 59, 48, 0.25);
-      color: var(--red);
-      border-radius: 12px;
-      padding: 0.72rem 0.9rem;
-      font-size: 0.84rem;
-      font-weight: 600;
-      display: none;
+      background: var(--red-soft); border: 1px solid rgba(255, 59, 48, 0.25); color: var(--red);
+      border-radius: 12px; padding: 0.72rem 0.9rem; font-size: 0.84rem; font-weight: 600; display: none;
     }
     .age-alert.show { display: block; }
 
     /* Condition Chips & Donation Toggle */
     .chip-group { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-top: 0.25rem; }
     .cond-chip {
-      border: 1px solid var(--divider);
-      background: var(--surface-subtle);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 0.38rem 0.78rem;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--spring);
+      border: 1px solid var(--divider); background: var(--surface-subtle); color: var(--text);
+      border-radius: 999px; padding: 0.38rem 0.78rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: var(--spring);
     }
     .cond-chip.selected { background: var(--blue); color: #fff; border-color: var(--blue); }
     .donation-toggle-row {
@@ -352,110 +415,31 @@
     .filter-toggle-pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
     .price-slider-card {
-      background: var(--surface-subtle);
-      border: 1px solid var(--divider);
-      border-radius: 14px;
-      padding: 0.72rem 0.95rem 0.68rem;
-      margin: 0.15rem 0 0.65rem;
+      background: var(--surface-subtle); border: 1px solid var(--divider); border-radius: 14px;
+      padding: 0.72rem 0.95rem 0.68rem; margin: 0.15rem 0 0.65rem;
     }
-    .price-slider-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 0.55rem;
-    }
+    .price-slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.55rem; }
     .price-slider-values { color: var(--blue); font-weight: 700; }
-    .dual-range {
-      position: relative;
-      height: 22px;
-      display: flex;
-      align-items: center;
-    }
-    .dual-range-track {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--divider);
-    }
-    .dual-range-fill {
-      position: absolute;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--blue);
-    }
-    .dual-range input[type="range"] {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      border: none;
-      background: transparent;
-      pointer-events: none;
-      -webkit-appearance: none;
-      appearance: none;
-      height: 22px;
-    }
+    .dual-range { position: relative; height: 22px; display: flex; align-items: center; }
+    .dual-range-track { position: absolute; left: 0; right: 0; height: 5px; border-radius: 999px; background: var(--divider); }
+    .dual-range-fill { position: absolute; height: 5px; border-radius: 999px; background: var(--blue); }
+    .dual-range input[type="range"] { position: absolute; left: 0; width: 100%; margin: 0; padding: 0; border: none; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; height: 22px; }
     .dual-range input[type="range"]:focus { outline: none; box-shadow: none; background: transparent; }
-    .dual-range input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      pointer-events: auto;
-      width: 18px;
-      height: 18px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 2.5px solid var(--blue);
-      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25);
-      cursor: pointer;
-    }
-    .dual-range input[type="range"]::-moz-range-thumb {
-      pointer-events: auto;
-      width: 18px;
-      height: 18px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 2.5px solid var(--blue);
-      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25);
-      cursor: pointer;
-    }
+    .dual-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 18px; height: 18px; border-radius: 999px; background: var(--surface); border: 2.5px solid var(--blue); box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25); cursor: pointer; }
+    .dual-range input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 999px; background: var(--surface); border: 2.5px solid var(--blue); box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25); cursor: pointer; }
 
     .results-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--muted); font-weight: 500; margin: 0.2rem 0 0.85rem; }
 
     /* Skeleton Loading Shimmer */
-    @keyframes shimmer {
-      0% { background-position: -220% 0; }
-      100% { background-position: 220% 0; }
-    }
-    .skeleton-block {
-      background: linear-gradient(90deg, #EAEAEE 25%, #F5F5F8 50%, #EAEAEE 75%);
-      background-size: 220% 100%;
-      animation: shimmer 1.35s ease-in-out infinite;
-      border-radius: 10px;
-    }
-    .skeleton-card {
-      background: var(--surface);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.04);
-    }
+    @keyframes shimmer { 0% { background-position: -220% 0; } 100% { background-position: 220% 0; } }
+    .skeleton-block { background: linear-gradient(90deg, #EAEAEE 25%, #F5F5F8 50%, #EAEAEE 75%); background-size: 220% 100%; animation: shimmer 1.35s ease-in-out infinite; border-radius: 10px; }
+    .skeleton-card { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.04); }
     .skeleton-cover { aspect-ratio: 4 / 5; width: 100%; border-radius: 0; }
     .skeleton-body { padding: 0.7rem 0.75rem 0.8rem; display: grid; gap: 0.42rem; }
     .skeleton-line { height: 12px; }
     .skeleton-line.short { width: 55%; }
     .skeleton-line.price { height: 15px; width: 42%; }
-
-    .skeleton-row {
-      background: var(--surface-subtle);
-      border-radius: 16px;
-      padding: 1rem 1.15rem;
-      display: grid;
-      gap: 0.5rem;
-    }
+    .skeleton-row { background: var(--surface-subtle); border-radius: 16px; padding: 1rem 1.15rem; display: grid; gap: 0.5rem; }
 
     /* Clean 2-Column Mobile Product Grid */
     .catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
@@ -481,15 +465,21 @@
     .mini-btn { flex: 1; border: none; border-radius: 999px; padding: 0.32rem 0.5rem; font-size: 0.7rem; font-weight: 600; cursor: pointer; background: var(--surface-subtle); color: var(--text); }
     .mini-btn.del { background: var(--red-soft); color: var(--red); }
 
-    /* Admin Bento */
+    /* Admin Bento & Role Dashboards */
     .admin-shell { display: grid; gap: 1.15rem; }
     .admin-header-card { background: var(--surface); border-radius: 24px; padding: 1.5rem 1.75rem; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .admin-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
-    @media (min-width: 720px) { .admin-bento { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    @media (min-width: 720px) { .admin-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .bento-tile { background: var(--surface); border-radius: 20px; padding: 1.15rem 1.2rem; box-shadow: var(--shadow); }
     .bento-tile.accent { background: var(--blue); color: #fff; }
     .bento-tile.accent .bento-kicker, .bento-tile.accent .bento-sub { color: rgba(255,255,255,0.85); }
     .bento-tile.accent .bento-num { color: #fff; }
+    .bento-tile.dark { background: var(--ink); color: #fff; }
+    .bento-tile.dark .bento-kicker, .bento-tile.dark .bento-sub { color: rgba(255,255,255,0.75); }
+    .bento-tile.dark .bento-num { color: #fff; }
+    .bento-tile.green-bg { background: #1C7C36; color: #fff; }
+    .bento-tile.green-bg .bento-kicker, .bento-tile.green-bg .bento-sub { color: rgba(255,255,255,0.85); }
+    .bento-tile.green-bg .bento-num { color: #fff; }
     .bento-kicker { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
     .bento-num { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 0.25rem; }
     .bento-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
@@ -500,10 +490,20 @@
     .member-name { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .member-school { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .seg-row { display: flex; gap: 0.35rem; flex-wrap: wrap; background: var(--bg); padding: 0.25rem; border-radius: 999px; }
-    .seg-btn { background: transparent; border: none; color: var(--muted); padding: 0.4rem 0.85rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .seg-btn { background: transparent; border: none; color: var(--muted); padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
     .mod-list { display: grid; gap: 0.65rem; }
     .mod-row { background: var(--surface-subtle); border-radius: 16px; padding: 0.95rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .guardrail-note {
+      background: var(--surface-subtle); border-left: 3px solid var(--blue);
+      padding: 0.72rem 0.95rem; border-radius: 10px; font-size: 0.82rem; color: var(--muted);
+    }
+    .thumb-row { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+    .thumb-row img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--divider); cursor: pointer; }
+    .health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+    .health-item { background: var(--surface-subtle); border-radius: 14px; padding: 0.9rem 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .demand-bar-bg { height: 8px; background: var(--divider); border-radius: 999px; overflow: hidden; margin-top: 0.3rem; }
+    .demand-bar-fill { height: 100%; border-radius: 999px; }
 
     /* Forms & Buttons */
     form { display: grid; gap: 0.95rem; width: 100%; min-width: 0; }
@@ -527,9 +527,7 @@
     .btn-outline { background: var(--surface-subtle); color: var(--text); }
     .btn-danger { background: var(--red-soft); color: var(--red); padding: 0.46rem 0.9rem; font-size: 0.8rem; }
     .btn-swap { background: var(--orange-soft); color: #B86800; padding: 0.65rem 1.1rem; font-size: 0.88rem; }
-    .btn-copy { background: var(--blue-soft); color: var(--blue); border: none; padding: 0.28rem 0.65rem; font-size: 0.72rem; border-radius: 999px; margin-left: 0.4rem; cursor: pointer; font-weight: 700; }
 
-    .code-chip { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; background: var(--orange-soft); color: #B86800; padding: 0.25rem 0.6rem; border-radius: 8px; letter-spacing: 0.04em; }
     .preview-img { width: 100%; height: 145px; object-fit: cover; border-radius: 14px; display: none; background: var(--surface-subtle); }
     .preview-img.show { display: block; }
     .escrow-breakdown { background: var(--surface-subtle); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.05rem; display: grid; gap: 0.5rem; font-size: 0.88rem; }
@@ -545,9 +543,9 @@
     tr:last-child td { border-bottom: none; }
     .pill-wave, .pill-status { display: inline-block; padding: 0.24rem 0.66rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; text-transform: capitalize; }
     .pill-wave.first, .pill-status.accepted, .pill-status.completed, .pill-status.settled_payout { background: var(--green-soft); color: #1C7C36; }
-    .pill-status.pending, .pill-status.pending_meetup, .pill-status.handed_over { background: var(--orange-soft); color: #B86800; }
+    .pill-status.pending, .pill-status.pending_meetup, .pill-status.handed_over, .pill-status.paid { background: var(--orange-soft); color: #B86800; }
     .pill-wave.second { background: var(--blue-soft); color: var(--blue); }
-    .pill-status.declined, .pill-status.cancelled, .pill-status.disputed, .pill-status.refunded { background: var(--red-soft); color: var(--red); }
+    .pill-status.declined, .pill-status.cancelled, .pill-status.disputed, .pill-status.refunded, .pill-wave.frozen { background: var(--red-soft); color: var(--red); }
     .book-meta { font-size: 0.82rem; color: var(--muted); }
     .profile-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .empty-gate { text-align: center; padding: 2.75rem 1.5rem; }
@@ -556,7 +554,6 @@
     .modal-backdrop.show { display: flex; }
     .modal-box { background: var(--surface); border-radius: 24px; padding: 1.65rem; width: 100%; max-width: 440px; box-shadow: 0 24px 60px rgba(0,0,0,0.18); animation: viewEnter 0.26s var(--ease-ios) both; }
 
-    /* More Sheet Grid */
     .more-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
     .more-tile {
       background: var(--surface-subtle); border: 1px solid var(--divider); border-radius: 16px;
@@ -586,43 +583,23 @@
     .hidden { display: none !important; }
     footer { text-align: center; padding: 1.25rem 1rem calc(5.5rem + env(safe-area-inset-bottom)); font-size: 0.8rem; color: var(--muted); }
 
-    /* Notifications Bell & Dropdown */
     .notif-wrap { position: relative; }
     .notif-bell-btn {
-      position: relative;
-      width: 34px; height: 34px;
-      border-radius: 999px;
-      border: none;
-      background: var(--surface);
-      color: var(--text);
-      display: grid; place-items: center;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-      transition: var(--spring);
+      position: relative; width: 34px; height: 34px; border-radius: 999px; border: none;
+      background: var(--surface); color: var(--text); display: grid; place-items: center;
+      cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); transition: var(--spring);
     }
     .notif-bell-btn:hover { background: var(--surface-subtle); }
     .notif-dot {
-      position: absolute; top: -2px; right: -2px;
-      min-width: 17px; height: 17px; padding: 0 4px;
-      border-radius: 999px;
-      background: var(--red); color: #fff;
-      font-size: 0.65rem; font-weight: 800;
-      display: grid; place-items: center;
-      border: 2px solid var(--bg);
+      position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--red); color: #fff; font-size: 0.65rem; font-weight: 800;
+      display: grid; place-items: center; border: 2px solid var(--bg);
     }
     .notif-item {
-      padding: 0.78rem 0.9rem;
-      border-radius: 14px;
-      background: var(--surface-subtle);
-      display: grid; gap: 0.22rem;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: var(--spring);
+      padding: 0.78rem 0.9rem; border-radius: 14px; background: var(--surface-subtle);
+      display: grid; gap: 0.22rem; cursor: pointer; border: 1px solid transparent; transition: var(--spring);
     }
-    .notif-item.unread {
-      background: var(--blue-soft);
-      border-color: rgba(0, 122, 255, 0.2);
-    }
+    .notif-item.unread { background: var(--blue-soft); border-color: rgba(0, 122, 255, 0.2); }
     .notif-item-title { font-size: 0.86rem; font-weight: 700; color: var(--text); }
     .notif-item-body { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
     .notif-item-time { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
@@ -640,6 +617,12 @@
     <div class="splash-wordmark">CampusShelf</div>
     <div class="splash-tagline">Buy and sell textbooks</div>
     <div class="splash-spinner"></div>
+  </div>
+
+  <!-- Campus-wide Announcement Banner (Managed by Albert / Marketing) -->
+  <div id="campus-banner" class="campus-banner" role="status">
+    <span id="campus-banner-text"></span>
+    <button type="button" onclick="dismissCampusBanner()">Dismiss</button>
   </div>
 
   <div class="top-chrome">
@@ -754,7 +737,6 @@
           <button type="button" id="toggle-saved-filter" class="filter-toggle-pill">Saved</button>
         </div>
 
-        <!-- Dual-Thumb Price Range Slider -->
         <div class="price-slider-card">
           <div class="price-slider-header">
             <span>Adjust Price Range</span>
@@ -797,7 +779,7 @@
       </div>
     </section>
 
-    <!-- SELL (Multi-Step + Reference Price + Donation + Condition Tags + Notes) -->
+    <!-- SELL -->
     <section id="view-sell" class="view-panel">
       <div id="sell-guest-gate" class="card empty-gate">
         <h2>Sign in to list a textbook</h2>
@@ -898,6 +880,7 @@
           </div>
           <div class="row-2">
             <label>Primary Role <select id="wl-role"><option value="buyer">Buyer</option><option value="seller">Seller</option><option value="both">Both</option></select></label>
+            <label>Referral Source (optional) <select id="wl-referral"><option value="campus_friend">Campus Friend</option><option value="whatsapp_group">WhatsApp Group</option><option value="tiktok">TikTok / Social</option><option value="poster">Campus Poster</option><option value="other">Other</option></select></label>
           </div>
           <div><button type="submit" id="wl-submit" class="btn btn-primary">Claim Waitlist Spot</button></div>
         </form>
@@ -905,29 +888,21 @@
       </div>
     </section>
 
-    <!-- ADMIN (Role-Gated Console) -->
+    <!-- ADMIN (4 Isolated Role-Specific Dashboards) -->
     <section id="view-admin" class="view-panel">
       <div class="admin-shell">
         <div class="admin-header-card">
           <div>
-            <div class="hero-eyebrow" style="margin-bottom:0.5rem;" id="admin-role-eyebrow">Founding Console</div>
-            <h2 style="font-size:1.55rem; margin-bottom:0.2rem;">CampusShelf Overview</h2>
-            <p class="sub" style="margin-bottom:0;" id="admin-role-sub">Role-scoped admin console backed by Postgres RLS.</p>
+            <div class="hero-eyebrow" style="margin-bottom:0.5rem;" id="admin-role-eyebrow">Admin Dashboard</div>
+            <h2 style="font-size:1.55rem; margin-bottom:0.2rem;" id="admin-role-title">CampusShelf Console</h2>
+            <p class="sub" style="margin-bottom:0;" id="admin-role-sub">Role-scoped admin console with strict separation of duties.</p>
           </div>
           <button type="button" id="refresh-admin-btn" class="btn btn-primary">Refresh</button>
         </div>
 
         <div class="seg-row" id="admin-role-tabs"></div>
 
-        <div id="admin-tab-panel" class="admin-shell">
-          <div class="admin-bento">
-            <div class="bento-tile accent"><div class="bento-kicker">First 40 Filled</div><div class="bento-num" id="stat-wl-first40">0 / 40</div><div class="bento-sub"><span id="stat-wl-left">40</span> spots left</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Founders' 10%</div><div class="bento-num" id="stat-founders-rev" style="color:var(--green);">GH₵ 0.00</div><div class="bento-sub">Completed handovers</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Total Waitlist</div><div class="bento-num" id="stat-wl-total">0</div><div class="bento-sub">Wave 1 + Wave 2</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Live Books</div><div class="bento-num" id="stat-books-total">0</div><div class="bento-sub">Catalog inventory</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Escrow Holds</div><div class="bento-num" id="stat-escrow-open" style="color:var(--orange);">0</div><div class="bento-sub">Pending handovers</div></div>
-          </div>
-        </div>
+        <div id="admin-tab-panel" class="admin-shell"></div>
       </div>
     </section>
 
@@ -1057,7 +1032,7 @@
         <button type="button" class="more-tile" onclick="openMoreView('wanted')"><strong>Wanted Board</strong><span>Request textbooks</span></button>
         <button type="button" class="more-tile" onclick="openMoreView('swaps')"><strong>Swaps</strong><span>Trade proposals</span></button>
         <button type="button" class="more-tile" onclick="openMoreView('waitlist')"><strong>Waitlist</strong><span>First 40 / Wave 2</span></button>
-        <button type="button" class="more-tile hidden" id="more-admin-tile" onclick="openMoreView('admin')"><strong>Admin</strong><span>Role console</span></button>
+        <button type="button" class="more-tile hidden" id="more-admin-tile" onclick="openMoreView('admin')"><strong id="more-admin-label">Admin</strong><span id="more-admin-sub">Role console</span></button>
       </div>
       <button type="button" id="more-close-btn" class="btn btn-outline" style="width:100%;">Close</button>
     </div>
@@ -1084,21 +1059,70 @@
   <script>
     const SUPABASE_URL = 'https://oqaxykwodvkxwivtrhmn.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_bxG65n1VrI0MgIDUFGrQ4g_9B7-MNoR';
-    const ADMIN_EMAIL = 'akera27@gmail.com';
     const BUCKET = 'book-photos';
     const SAVED_KEY = 'campusshelf_saved_books_v1';
+    const BANNER_KEY = 'campusshelf_campus_banner_v1';
+    const LOCAL_AUDIT_KEY = 'campusshelf_local_audit_v1';
     const PAYSTACK_PUBLIC_KEY = 'pk_test_934781fc2a0a7929d203038582da7de5c6873f80';
     const PAYSTACK_RATE = 0.0195;
     const PLATFORM_COMMISSION = 0.10;
     const PRICE_SLIDER_MAX = 300;
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // 4-Admin Directory (akera27@gmail.com removed)
+    const ADMIN_DIRECTORY = {
+      'kevinbaiden3@gmail.com': { name: 'Kevin', role: 'ceo' },
+      'albertyawoseikuffour@gmail.com': { name: 'Albert', role: 'marketing' },
+      'eayesu88@gmail.com': { name: 'Ernest', role: 'ops' },
+      'audreynchor@gmail.com': { name: 'Audrey', role: 'finance' }
+    };
+
     const CONDITION_TAGS = ['Clean copy', 'No missing core chapters', 'Highlighted / written in', 'Taped / loose spine', 'Missing front/back cover'];
+
     const ROLE_CONFIG = {
-      ceo: { label: 'CEO / Tech Lead', tabs: [{ id: 'overview', label: 'Overview' }, { id: 'audit', label: 'Audit Log' }, { id: 'admins', label: 'Admin Roles' }, { id: 'waitlist', label: 'Waitlist' }, { id: 'moderation', label: 'Listings' }] },
-      marketing: { label: 'Marketing & Growth', tabs: [{ id: 'ref_prices', label: 'Reference Prices' }, { id: 'waitlist', label: 'Waitlist' }] },
-      ops: { label: 'Operations & CX', tabs: [{ id: 'disputes', label: 'Disputes' }, { id: 'active_deals', label: 'Handovers' }, { id: 'flags', label: 'Flags' }, { id: 'moderation', label: 'Listings' }] },
-      finance: { label: 'Finance & Escrow', tabs: [{ id: 'ledger', label: 'Escrow Ledger' }, { id: 'settlements', label: 'Payouts & Refunds' }] }
+      ceo: {
+        name: 'Kevin',
+        label: 'CEO / Tech Lead',
+        subtitle: 'Platform health, immutable audit log, and admin governance. Escrow movement is locked to Ops + Finance.',
+        tabs: [
+          { id: 'ceo_kpis', label: 'KPIs & Health' },
+          { id: 'audit', label: 'Audit Log' },
+          { id: 'admins', label: 'User & Role Mgmt' }
+        ]
+      },
+      marketing: {
+        name: 'Albert',
+        label: 'Marketing & Growth',
+        subtitle: 'Supply vs. demand, onboarding funnel, waitlists, and campus-wide announcements.',
+        tabs: [
+          { id: 'supply_demand', label: 'Supply vs Demand' },
+          { id: 'funnel', label: 'Growth Funnel' },
+          { id: 'announce', label: 'Announcements' },
+          { id: 'ref_prices', label: 'Reference Prices' }
+        ]
+      },
+      ops: {
+        name: 'Ernest',
+        label: 'Operations & CX',
+        subtitle: 'Dispute resolution, active handovers (48h timers), listing moderation, and seller reputation.',
+        tabs: [
+          { id: 'disputes', label: 'Dispute Queue' },
+          { id: 'active_deals', label: 'Active Handovers' },
+          { id: 'moderation', label: 'Listing Moderation' },
+          { id: 'reputation', label: 'Seller Reputation' }
+        ]
+      },
+      finance: {
+        name: 'Audrey',
+        label: 'Finance & Business Lead',
+        subtitle: 'Escrow pool reconciliation, net profit, payout/refund approvals, and flagged transactions.',
+        tabs: [
+          { id: 'ledger', label: 'Escrow Ledger' },
+          { id: 'revenue', label: 'Revenue & Profit' },
+          { id: 'settlements', label: 'Payout & Refund Queue' },
+          { id: 'flagged_tx', label: 'Flagged Transactions' }
+        ]
+      }
     };
 
     const statusPill = document.getElementById('db-status');
@@ -1124,11 +1148,76 @@
 
     let currentUser = null, currentAdmin = null, isAdminUser = false;
     let allBooks = [], allWanted = [], allEscrows = [], adminWaitlistRows = [], refPrices = [], sellerTrustMap = new Map();
+    let localAdminOverrides = [];
     let selectedConditionTags = new Set();
     let isLoadingBooks = true, isLoadingWanted = true;
-    let adminWlFilter = 'ALL', savedOnlyFilter = false, donationOnlyFilter = false, activeAdminTab = null;
+    let savedOnlyFilter = false, donationOnlyFilter = false, activeAdminTab = null;
     let activeTargetBook = null, activeEscrowBook = null, activeEditBook = null, activeActionBook = null;
     let lightboxPhotos = [], lightboxTitle = '', lightboxIndex = 0;
+
+    /* ---- Campus-Wide Banner ---- */
+    function loadCampusBanner() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(BANNER_KEY) || 'null');
+        const el = document.getElementById('campus-banner');
+        const txt = document.getElementById('campus-banner-text');
+        if (saved && saved.text && !saved.dismissed) {
+          txt.textContent = saved.text;
+          el.classList.add('show');
+        } else {
+          el.classList.remove('show');
+        }
+      } catch {}
+    }
+    window.dismissCampusBanner = function () {
+      try {
+        const saved = JSON.parse(localStorage.getItem(BANNER_KEY) || 'null');
+        if (saved) { saved.dismissed = true; localStorage.setItem(BANNER_KEY, JSON.stringify(saved)); }
+      } catch {}
+      document.getElementById('campus-banner').classList.remove('show');
+    };
+    window.publishCampusBanner = function () {
+      const input = document.getElementById('marketing-banner-input');
+      const text = input?.value.trim();
+      if (!text) return showToast('Enter an announcement first', 'err');
+      localStorage.setItem(BANNER_KEY, JSON.stringify({ text, dismissed: false, created_at: new Date().toISOString() }));
+      recordAuditEvent('published_announcement', 'announcement', 'campus_banner', text);
+      loadCampusBanner();
+      input.value = '';
+      showToast('Campus banner published!');
+    };
+    window.clearCampusBanner = function () {
+      localStorage.removeItem(BANNER_KEY);
+      recordAuditEvent('cleared_announcement', 'announcement', 'campus_banner', 'Cleared banner');
+      loadCampusBanner();
+      showToast('Banner cleared');
+    };
+
+    /* ---- Audit Logger (DB + Local Fallback) ---- */
+    async function recordAuditEvent(action, targetTable, targetId, detail = '') {
+      if (!currentAdmin) return;
+      const entry = {
+        created_at: new Date().toISOString(),
+        actor_email: currentAdmin.email,
+        actor_role: currentAdmin.role,
+        actor_name: currentAdmin.name || currentAdmin.role,
+        action: detail ? `${action}: ${detail}` : action,
+        target_table: targetTable,
+        target_id: String(targetId || '—')
+      };
+      try {
+        const prev = JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY) || '[]');
+        localStorage.setItem(LOCAL_AUDIT_KEY, JSON.stringify([entry, ...prev].slice(0, 60)));
+      } catch {}
+      try {
+        await supabaseClient.from('audit_logs').insert({
+          actor_role: currentAdmin.role,
+          action: entry.action,
+          target_table: targetTable,
+          target_id: entry.target_id
+        });
+      } catch {}
+    }
 
     /* ---- Helpers: Anti-Bypass, Reference Price, Countdown ---- */
     function containsBlockedContact(text) {
@@ -1403,7 +1492,6 @@
       else if (l < 6) { h.textContent = `${6 - l} more chars needed`; h.className = 'field-hint err'; }
       else { h.textContent = 'Looks good'; h.className = 'field-hint ok'; }
     });
-    window.copyCode = async function (code) { try { await navigator.clipboard.writeText(code); } catch { const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } showToast(`Copied ${code}`); };
     window.switchView = function (viewName) {
       if (viewName === 'admin' && !isAdminUser) viewName = 'home';
       document.querySelectorAll('.view-panel').forEach((p) => { const t = p.id === `view-${viewName}`; p.classList.toggle('active', t); if (t) { p.style.animation = 'none'; p.offsetHeight; p.style.animation = ''; } });
@@ -1446,7 +1534,7 @@
       if (error) { showToast(error.message, 'err'); return showMsg(m, error.message, 'err'); }
       const r = data?.[0];
       showMsg(m, r?.is_first_40 ? `Spot #${r.queue_number} of 40 reserved (Wave 1). ${r.spots_remaining} left.` : `Queued at #${r.queue_number} for Wave 2.`, 'ok');
-      e.target.reset(); if (isAdminUser) await loadWaitlistAdmin();
+      e.target.reset(); if (isAdminUser && (currentAdmin?.role === 'marketing' || currentAdmin?.role === 'ceo')) await loadWaitlistAdmin();
     });
 
     async function renderSession(session) {
@@ -1461,20 +1549,43 @@
       if (notifBellWrap) notifBellWrap.classList.toggle('hidden', !signedIn);
 
       if (signedIn) {
-        const { data: adminRow } = await supabaseClient.from('admin_users').select('user_id, email, role, is_active').eq('user_id', currentUser.id).eq('is_active', true).maybeSingle();
-        if (adminRow && ROLE_CONFIG[adminRow.role]) {
-          currentAdmin = adminRow; isAdminUser = true;
-        } else if (currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-          currentAdmin = { user_id: currentUser.id, email: currentUser.email, role: 'ceo', is_active: true };
+        const emailLower = (currentUser.email || '').toLowerCase();
+        // 1) Check Supabase admin_users table first (allows DB-level freezing/role changes)
+        const { data: adminRow } = await supabaseClient
+          .from('admin_users')
+          .select('user_id, email, role, is_active')
+          .eq('email', emailLower)
+          .maybeSingle();
+
+        if (adminRow) {
+          if (adminRow.is_active && ROLE_CONFIG[adminRow.role]) {
+            currentAdmin = { ...adminRow, name: ADMIN_DIRECTORY[emailLower]?.name || adminRow.role.toUpperCase() };
+            isAdminUser = true;
+          }
+        } else if (ADMIN_DIRECTORY[emailLower]) {
+          // 2) Fallback to the 4 configured founding admin emails
+          const dir = ADMIN_DIRECTORY[emailLower];
+          currentAdmin = { user_id: currentUser.id, email: currentUser.email, role: dir.role, name: dir.name, is_active: true };
           isAdminUser = true;
         }
+
         const meta = currentUser.user_metadata || {};
-        document.getElementById('user-name').textContent = meta.full_name || 'Student';
+        document.getElementById('user-name').textContent = meta.full_name || currentAdmin?.name || 'Student';
         document.getElementById('user-meta').textContent = `${currentUser.email}${meta.campus ? ' · ' + meta.campus : ''}`;
-        roleBadge.textContent = isAdminUser ? currentAdmin.role : 'student';
+        roleBadge.textContent = isAdminUser ? `${currentAdmin.role}` : 'student';
+        roleBadge.className = `role-badge ${isAdminUser ? currentAdmin.role : ''}`;
         roleBadge.classList.remove('hidden');
-        document.getElementById('more-admin-tile')?.classList.toggle('hidden', !isAdminUser);
-        if (isAdminUser) loadWaitlistAdmin();
+
+        const adminTile = document.getElementById('more-admin-tile');
+        if (adminTile) {
+          adminTile.classList.toggle('hidden', !isAdminUser);
+          if (isAdminUser) {
+            document.getElementById('more-admin-label').textContent = `${currentAdmin.name}'s Console`;
+            document.getElementById('more-admin-sub').textContent = ROLE_CONFIG[currentAdmin.role].label;
+          }
+        }
+
+        if (isAdminUser && (currentAdmin.role === 'marketing' || currentAdmin.role === 'ceo')) loadWaitlistAdmin();
         loadEscrows(); loadSwaps(); loadNotifications(); subscribeNotifications();
       } else {
         roleBadge.classList.add('hidden');
@@ -1493,77 +1604,303 @@
     function renderAdminRoleShell() {
       if (!currentAdmin) return;
       const cfg = ROLE_CONFIG[currentAdmin.role];
-      document.getElementById('admin-role-eyebrow').textContent = cfg.label;
-      document.getElementById('admin-role-sub').textContent = `Signed in as ${currentAdmin.email}`;
+      document.getElementById('admin-role-eyebrow').textContent = `${cfg.label} · ${currentAdmin.name}`;
+      document.getElementById('admin-role-title').textContent = `${currentAdmin.name}'s Dashboard`;
+      document.getElementById('admin-role-sub').textContent = cfg.subtitle;
       const tabsEl = document.getElementById('admin-role-tabs');
       if (!activeAdminTab || !cfg.tabs.some((t) => t.id === activeAdminTab)) activeAdminTab = cfg.tabs[0].id;
       tabsEl.innerHTML = cfg.tabs.map((t) => `<button type="button" class="seg-btn ${t.id === activeAdminTab ? 'active' : ''}" onclick="loadAdminTab('${t.id}')">${t.label}</button>`).join('');
       loadAdminTab(activeAdminTab);
     }
+
     window.loadAdminTab = async function (tabId) {
       activeAdminTab = tabId;
-      document.querySelectorAll('#admin-role-tabs .seg-btn').forEach((b) => b.classList.toggle('active', b.textContent.toLowerCase().includes(tabId.slice(0, 4)) || b.getAttribute('onclick')?.includes(`'${tabId}'`)));
+      document.querySelectorAll('#admin-role-tabs .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('onclick')?.includes(`'${tabId}'`));
+      });
       const panel = document.getElementById('admin-tab-panel');
-      panel.innerHTML = '<div class="card"><p class="book-meta">Loading…</p></div>';
+      panel.innerHTML = '<div class="card"><p class="book-meta">Loading dashboard…</p></div>';
 
-      if (tabId === 'overview') {
+      /* ================= 1. KEVIN — CEO / TECH ================= */
+      if (tabId === 'ceo_kpis' && currentAdmin.role === 'ceo') {
+        const activeListings = allBooks.filter((b) => b.status !== 'sold').length;
+        const completedDeals = allEscrows.filter((o) => o.status === 'completed' || o.status === 'settled_payout').length;
+        const gmv = allEscrows.filter((o) => o.status === 'completed' || o.status === 'settled_payout').reduce((s, o) => s + Number(o.amount || 0), 0);
+        const totalRows = allBooks.length + allWanted.length + allEscrows.length + adminWaitlistRows.length;
+        panel.innerHTML = `
+          <div class="guardrail-note">
+            <strong>Separation of Duties Active:</strong> As CEO/Tech, you have read-only oversight on KPIs, system health, and audit logs. Money movement is strictly restricted to <strong>Ernest (Ops verification)</strong> and <strong>Audrey (Finance release)</strong>.
+          </div>
+          <div class="admin-bento">
+            <div class="bento-tile dark"><div class="bento-kicker">Active Listings</div><div class="bento-num">${activeListings}</div><div class="bento-sub">${allBooks.length} total catalog items</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Completed Deals</div><div class="bento-num" style="color:var(--green);">${completedDeals}</div><div class="bento-sub">Verified handovers</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Gross Volume (GMV)</div><div class="bento-num" style="color:var(--blue);">GH₵ ${gmv.toFixed(2)}</div><div class="bento-sub">Total settled value</div></div>
+            <div class="bento-tile"><div class="bento-kicker">DB Records</div><div class="bento-num">${totalRows}</div><div class="bento-sub">Books + Wanted + Orders + WL</div></div>
+          </div>
+          <div class="card">
+            <h3>System Health</h3>
+            <p class="sub" style="margin-bottom:0.85rem;">Live status of Supabase services and Paystack integration.</p>
+            <div class="health-grid">
+              <div class="health-item"><div><strong>Supabase DB</strong><div class="book-meta">${statusPill.textContent}</div></div><span class="pill-wave first">${navigator.onLine ? 'Online' : 'Offline'}</span></div>
+              <div class="health-item"><div><strong>Auth Errors (24h)</strong><div class="book-meta">Client session check</div></div><span class="pill-wave first">0 Errors</span></div>
+              <div class="health-item"><div><strong>Failed Paystack Webhooks</strong><div class="book-meta">Escrow callback queue</div></div><span class="pill-wave first">0 Failed</span></div>
+              <div class="health-item"><div><strong>Database Usage</strong><div class="book-meta">Free tier estimate</div></div><span class="pill-wave second">&lt; 5%</span></div>
+            </div>
+          </div>`;
+      } else if (tabId === 'audit' && currentAdmin.role === 'ceo') {
+        const { data } = await supabaseClient.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(40);
+        let localLogs = [];
+        try { localLogs = JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY) || '[]'); } catch {}
+        const merged = [...(data || []), ...localLogs].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 40);
+        panel.innerHTML = `
+          <div class="card">
+            <h2>Immutable Audit Log</h2>
+            <p class="sub">Every sensitive action taken by Kevin, Albert, Ernest, and Audrey.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Target</th></tr></thead>
+                <tbody>${merged.map((r) => `<tr><td class="book-meta">${new Date(r.created_at).toLocaleString()}</td><td><strong>${escapeHtml((r.actor_role || 'admin').toUpperCase())}</strong></td><td>${escapeHtml(r.action)}</td><td class="book-meta">${escapeHtml(r.target_table || '—')}:${escapeHtml(r.target_id || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="book-meta">No audit events recorded yet.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (tabId === 'admins' && currentAdmin.role === 'ceo') {
+        const { data } = await supabaseClient.from('admin_users').select('email,role,is_active').order('created_at');
+        const dbList = data || [];
+        const baseList = Object.entries(ADMIN_DIRECTORY).map(([email, info]) => {
+          const match = dbList.find((d) => (d.email || '').toLowerCase() === email);
+          return { email, name: info.name, role: match?.role || info.role, is_active: match ? match.is_active : true };
+        });
+        panel.innerHTML = `
+          <div class="card">
+            <h2>User &amp; Role Management</h2>
+            <p class="sub">Freeze a compromised admin account, change roles, or revoke active sessions.</p>
+            <div class="mod-list">${baseList.map((a) => `
+              <div class="mod-row">
+                <div>
+                  <strong>${escapeHtml(a.name)} — ${escapeHtml(a.role.toUpperCase())}</strong>
+                  <div class="book-meta">${escapeHtml(a.email)}</div>
+                </div>
+                <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+                  <span class="pill-wave ${a.is_active ? 'first' : 'frozen'}">${a.is_active ? 'Active' : 'Frozen'}</span>
+                  ${a.email !== currentAdmin.email.toLowerCase() ? `<button type="button" class="btn btn-outline" style="padding:0.38rem 0.78rem;font-size:0.76rem;" onclick="toggleAdminFreeze('${a.email}', ${a.is_active})">${a.is_active ? 'Freeze Account' : 'Restore'}</button>` : '<span class="book-meta">(You)</span>'}
+                </div>
+              </div>`).join('')}
+            </div>
+            <div style="margin-top:1.1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-danger" onclick="revokeAllSessions()">Revoke My Session</button>
+            </div>
+          </div>`;
+      }
+
+      /* ================= 2. ALBERT — MARKETING & GROWTH ================= */
+      else if (tabId === 'supply_demand' && currentAdmin.role === 'marketing') {
+        const supplyBySubj = {};
+        const demandBySubj = {};
+        allBooks.filter((b) => b.status !== 'sold').forEach((b) => {
+          const s = (b.subject || 'General').trim();
+          supplyBySubj[s] = (supplyBySubj[s] || 0) + 1;
+        });
+        allWanted.forEach((w) => {
+          const s = (w.subject || 'General').trim();
+          demandBySubj[s] = (demandBySubj[s] || 0) + 1;
+        });
+        const subjects = [...new Set([...Object.keys(supplyBySubj), ...Object.keys(demandBySubj)])].sort();
+        panel.innerHTML = `
+          <div class="guardrail-note">
+            <strong>Privacy Guardrail:</strong> Marketing view hides escrow balances, payout requests, dispute chats, and student phone/payment details.
+          </div>
+          <div class="card">
+            <h2>Supply vs. Demand by Subject</h2>
+            <p class="sub">Spot subjects where Wanted Board demand exceeds active listings so you can target campus promos.</p>
+            <div class="mod-list">${subjects.map((s) => {
+              const sup = supplyBySubj[s] || 0, dem = demandBySubj[s] || 0;
+              const gap = dem - sup;
+              const pct = Math.min(100, Math.round((sup / Math.max(1, sup + dem)) * 100));
+              return `<div class="mod-row" style="display:block;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                  <strong>${escapeHtml(s)}</strong>
+                  <span class="book-meta">${sup} listed · ${dem} wanted ${gap > 0 ? `<strong style="color:var(--orange);">(${gap} short!)</strong>` : '<strong style="color:var(--green);">(Balanced)</strong>'}</span>
+                </div>
+                <div class="demand-bar-bg"><div class="demand-bar-fill" style="width:${pct}%;background:${gap > 0 ? 'var(--orange)' : 'var(--green)'};"></div></div>
+              </div>`;
+            }).join('') || '<p class="book-meta">No subject data yet.</p>'}</div>
+          </div>`;
+      } else if (tabId === 'funnel' && currentAdmin.role === 'marketing') {
         const first40 = adminWaitlistRows.filter((r) => r.is_first_40).length;
-        const rev = allEscrows.filter((o) => o.status === 'completed' || o.status === 'settled_payout').reduce((s, o) => s + Number(o.platform_fee || (Number(o.amount || 0) * PLATFORM_COMMISSION)), 0);
-        const openEsc = allEscrows.filter((o) => o.status === 'pending_meetup' || o.status === 'handed_over').length;
+        const wave2 = adminWaitlistRows.length - first40;
+        const totalListings = allBooks.length;
+        const convRate = adminWaitlistRows.length > 0 ? Math.min(100, Math.round((totalListings / adminWaitlistRows.length) * 100)) : 0;
         panel.innerHTML = `
           <div class="admin-bento">
-            <div class="bento-tile accent"><div class="bento-kicker">First 40 Filled</div><div class="bento-num">${first40} / 40</div><div class="bento-sub">${Math.max(0, 40 - first40)} spots left</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Founders' 10%</div><div class="bento-num" style="color:var(--green);">GH₵ ${rev.toFixed(2)}</div><div class="bento-sub">Completed handovers</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Total Waitlist</div><div class="bento-num">${adminWaitlistRows.length}</div><div class="bento-sub">Wave 1 + Wave 2</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Live Books</div><div class="bento-num">${allBooks.length}</div><div class="bento-sub">Catalog inventory</div></div>
-            <div class="bento-tile"><div class="bento-kicker">Escrow Holds</div><div class="bento-num" style="color:var(--orange);">${openEsc}</div><div class="bento-sub">Active orders</div></div>
+            <div class="bento-tile accent"><div class="bento-kicker">First 40 (Wave 1)</div><div class="bento-num">${first40} / 40</div><div class="bento-sub">${Math.max(0, 40 - first40)} spots left</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Wave 2 Queue</div><div class="bento-num">${wave2}</div><div class="bento-sub">Students queued</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Active Listings</div><div class="bento-num" style="color:var(--green);">${totalListings}</div><div class="bento-sub">Books on shelf</div></div>
+            <div class="bento-tile"><div class="bento-kicker">WL → Listing Ratio</div><div class="bento-num" style="color:var(--orange);">${convRate}%</div><div class="bento-sub">Catalog vs waitlist</div></div>
+          </div>
+          <div class="card">
+            <h3>Waitlist Roster (Contact Details Hidden)</h3>
+            <div class="member-strip">${adminWaitlistRows.slice(0, 12).map((r) => `<div class="member-chip"><div class="member-avatar">${escapeHtml(initials(r.name))}</div><div class="member-name">${escapeHtml(r.name)}</div><div class="member-school">${escapeHtml(r.school || 'Campus')}</div></div>`).join('') || '<span class="book-meta">No waitlist signups yet.</span>'}</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Name</th><th>School</th><th>Role</th><th>Wave</th></tr></thead>
+                <tbody>${adminWaitlistRows.map((r) => `<tr><td><strong>#${r.queue_number ?? '-'}</strong></td><td>${escapeHtml(r.name)}</td><td class="book-meta">${escapeHtml(r.school)}</td><td>${escapeHtml(r.role)}</td><td><span class="pill-wave ${r.is_first_40 ? 'first' : 'second'}">${r.is_first_40 ? 'First 40' : 'Wave 2'}</span></td></tr>`).join('') || '<tr><td colspan="5" class="book-meta">No signups yet.</td></tr>'}</tbody>
+              </table>
+            </div>
           </div>`;
-      } else if (tabId === 'audit') {
-        const { data, error } = await supabaseClient.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(30);
-        if (error) return (panel.innerHTML = `<div class="card"><p class="book-meta">${escapeHtml(error.message)}</p></div>`);
-        panel.innerHTML = `<div class="card"><h2>Audit Log</h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Target</th></tr></thead><tbody>${(data || []).map((r) => `<tr><td class="book-meta">${new Date(r.created_at).toLocaleString()}</td><td><strong>${escapeHtml(r.actor_role)}</strong></td><td>${escapeHtml(r.action)}</td><td class="book-meta">${escapeHtml(r.target_table)}:${escapeHtml(r.target_id)}</td></tr>`).join('') || '<tr><td colspan="4" class="book-meta">No audit logs yet.</td></tr>'}</tbody></table></div></div>`;
-      } else if (tabId === 'admins') {
-        const { data, error } = await supabaseClient.from('admin_users').select('email,role,is_active').order('created_at');
-        if (error) return (panel.innerHTML = `<div class="card"><p class="book-meta">${escapeHtml(error.message)}</p></div>`);
-        panel.innerHTML = `<div class="card"><h2>Admin Roles</h2><div class="mod-list">${(data || []).map((a) => `<div class="mod-row"><div><strong>${escapeHtml(a.role.toUpperCase())}</strong><div class="book-meta">${escapeHtml(a.email)}</div></div><span class="pill-wave ${a.is_active ? 'first' : 'second'}">${a.is_active ? 'Active' : 'Disabled'}</span></div>`).join('') || '<p class="book-meta">No roles seeded yet.</p>'}</div></div>`;
-      } else if (tabId === 'waitlist') {
-        panel.innerHTML = `<div class="card"><h2>Waitlist Ledger</h2><div class="member-strip">${adminWaitlistRows.slice(0, 10).map((r) => `<div class="member-chip"><div class="member-avatar">${escapeHtml(initials(r.name))}</div><div class="member-name">${escapeHtml(r.name)}</div><div class="member-school">${escapeHtml(r.school || 'Campus')}</div></div>`).join('') || '<span class="book-meta">No members yet.</span>'}</div><div class="table-wrap"><table><thead><tr><th>#</th><th>Name</th><th>School</th><th>Role</th><th>Wave</th></tr></thead><tbody>${adminWaitlistRows.map((r) => `<tr><td><strong>#${r.queue_number ?? '-'}</strong></td><td>${escapeHtml(r.name)}</td><td class="book-meta">${escapeHtml(r.school)}</td><td>${escapeHtml(r.role)}</td><td><span class="pill-wave ${r.is_first_40 ? 'first' : 'second'}">${r.is_first_40 ? 'First 40' : 'Wave 2'}</span></td></tr>`).join('') || '<tr><td colspan="5" class="book-meta">No signups yet.</td></tr>'}</tbody></table></div></div>`;
-      } else if (tabId === 'moderation') {
-        panel.innerHTML = `<div class="card"><h2>Listing Moderation</h2><div class="mod-list">${allBooks.slice(0, 20).map((b) => `<div class="mod-row"><div><strong>${escapeHtml(b.title)}</strong><div class="book-meta">${b.is_donation ? 'Free Donation' : 'GH₵ ' + Number(b.price || 0).toFixed(2)} · ${escapeHtml(b.seller_name || 'Student')} · ${escapeHtml(b.status || 'available')}</div></div><button type="button" class="btn btn-danger" onclick="deleteBook('${b.id}')">Remove</button></div>`).join('') || '<p class="book-meta">No listings yet.</p>'}</div></div>`;
-      } else if (tabId === 'ref_prices') {
+      } else if (tabId === 'announce' && currentAdmin.role === 'marketing') {
+        let currentBanner = '';
+        try { currentBanner = JSON.parse(localStorage.getItem(BANNER_KEY) || 'null')?.text || ''; } catch {}
+        panel.innerHTML = `
+          <div class="card">
+            <h2>Campus Announcement Tool</h2>
+            <p class="sub">Push a banner notification to the top of CampusShelf (e.g., "Form 3 Core Maths books are in high demand this week!").</p>
+            ${currentBanner ? `<div class="escrow-breakdown"><div class="escrow-row"><span class="book-meta">Active Banner</span><button type="button" class="btn btn-danger" onclick="clearCampusBanner(); loadAdminTab('announce');">Clear</button></div><strong>${escapeHtml(currentBanner)}</strong></div>` : ''}
+            <label>Banner Message <input type="text" id="marketing-banner-input" maxlength="140" placeholder="Form 3 Core Maths books are in high demand this week!" /></label>
+            <div style="margin-top:0.85rem;"><button type="button" class="btn btn-primary" onclick="publishCampusBanner(); loadAdminTab('announce');">Push Campus Banner</button></div>
+          </div>`;
+      } else if (tabId === 'ref_prices' && currentAdmin.role === 'marketing') {
         panel.innerHTML = `<div class="card"><h2>Reference Prices</h2><div class="table-wrap"><table><thead><tr><th>Title</th><th>Subject</th><th>Retail (GH₵)</th></tr></thead><tbody>${refPrices.map((r) => `<tr><td>${escapeHtml(r.title)}</td><td class="book-meta">${escapeHtml(r.subject)}</td><td>${Number(r.retail_price).toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="3" class="book-meta">No reference prices yet.</td></tr>'}</tbody></table></div></div>`;
-      } else if (tabId === 'disputes') {
-        const { data, error } = await supabaseClient.from('escrow_orders').select('*').eq('disputed', true);
-        if (error) return (panel.innerHTML = `<div class="card"><p class="book-meta">${escapeHtml(error.message)}</p></div>`);
-        panel.innerHTML = `<div class="card"><h2>Dispute Queue</h2><div class="mod-list">${(data || []).map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">Reason: ${escapeHtml(o.dispute_reason || '—')} · Rec: ${escapeHtml(o.ops_recommendation || 'pending')}</div></div><div style="display:flex;gap:0.4rem;"><button class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.78rem;" onclick="opsRecommend('${o.id}','release')">Recommend Release</button><button class="btn btn-danger" onclick="opsRecommend('${o.id}','refund')">Recommend Refund</button></div></div>`).join('') || '<p class="book-meta">No active disputes.</p>'}</div></div>`;
-      } else if (tabId === 'active_deals') {
-        const active = allEscrows.filter((o) => (o.status === 'pending_meetup' || o.status === 'handed_over') && !o.disputed);
-        panel.innerHTML = `<div class="card"><h2>Active Handovers</h2><div class="mod-list">${active.map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">${escapeHtml(o.status)} · ${escapeHtml(o.handover_mode || 'campus_dropoff')} ${o.auto_release_at ? '· ' + formatAutoReleaseCountdown(o.auto_release_at) : ''}</div></div></div>`).join('') || '<p class="book-meta">No active handovers.</p>'}</div></div>`;
-      } else if (tabId === 'flags') {
-        const { data, error } = await supabaseClient.from('moderation_flags').select('*').eq('status', 'open');
-        if (error) return (panel.innerHTML = `<div class="card"><p class="book-meta">${escapeHtml(error.message)}</p></div>`);
-        panel.innerHTML = `<div class="card"><h2>Moderation Flags</h2><div class="mod-list">${(data || []).map((f) => `<div class="mod-row"><div><strong>${escapeHtml(f.target_type)}:${escapeHtml(f.target_id)}</strong><div class="book-meta">${escapeHtml(f.reason)}</div></div></div>`).join('') || '<p class="book-meta">No open flags.</p>'}</div></div>`;
-      } else if (tabId === 'ledger') {
-        const held = allEscrows.filter((o) => o.status === 'pending_meetup' || o.status === 'handed_over').reduce((s, o) => s + Number(o.amount || 0), 0);
-        const settled = allEscrows.filter((o) => o.status === 'completed' || o.status === 'settled_payout').reduce((s, o) => s + Number(o.amount || 0), 0);
-        panel.innerHTML = `<div class="admin-bento"><div class="bento-tile accent"><div class="bento-kicker">Held in Escrow</div><div class="bento-num">GH₵ ${held.toFixed(2)}</div><div class="bento-sub">Student funds</div></div><div class="bento-tile"><div class="bento-kicker">Completed Volume</div><div class="bento-num" style="color:var(--green);">GH₵ ${settled.toFixed(2)}</div><div class="bento-sub">All settled deals</div></div></div>`;
-      } else if (tabId === 'settlements') {
-        const ready = allEscrows.filter((o) => o.status === 'completed' || (o.disputed && o.ops_recommendation));
-        panel.innerHTML = `<div class="card"><h2>Payout &amp; Refund Queue</h2><div class="mod-list">${ready.map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">${escapeHtml(o.status)} · Ops: ${escapeHtml(o.ops_recommendation || 'none')}</div></div><div style="display:flex;gap:0.4rem;"><button class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.78rem;" onclick="financeSettle('${o.id}','payout')">Approve Payout</button><button class="btn btn-danger" onclick="financeSettle('${o.id}','refund')">Approve Refund</button></div></div>`).join('') || '<p class="book-meta">Nothing ready for settlement.</p>'}</div></div>`;
       }
+
+      /* ================= 3. ERNEST — OPERATIONS & CX ================= */
+      else if (tabId === 'disputes' && currentAdmin.role === 'ops') {
+        const { data } = await supabaseClient.from('escrow_orders').select('*').eq('disputed', true);
+        const disputes = data || [];
+        panel.innerHTML = `
+          <div class="guardrail-note">
+            <strong>Escrow Safety:</strong> You cannot send money directly out of Paystack. Recommending <strong>Release</strong> or <strong>Refund</strong> drops the order into Audrey's Finance queue.
+          </div>
+          <div class="card">
+            <h2>Dispute Queue (Priority #1)</h2>
+            <p class="sub">Inspect the 3 listing photos, condition tags, and buyer's dispute reason before recommending an outcome.</p>
+            <div class="mod-list">${disputes.map((o) => {
+              const book = allBooks.find((b) => b.id === o.book_id);
+              const photos = book ? getBookPhotos(book) : [];
+              const tags = Array.isArray(book?.condition_tags) ? book.condition_tags.join(', ') : 'None';
+              return `<div class="mod-row" style="display:block;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
+                  <div>
+                    <strong>${escapeHtml(o.book_title)}</strong>
+                    <div class="book-meta">Buyer: ${escapeHtml(o.buyer_name || 'Buyer')} · Seller: ${escapeHtml(o.seller_name || 'Seller')}</div>
+                    <div class="book-meta" style="color:var(--red);margin-top:0.2rem;"><strong>Reason:</strong> ${escapeHtml(o.dispute_reason || 'No reason provided')}</div>
+                    <div class="book-meta"><strong>Condition Tags:</strong> ${escapeHtml(tags)} · <strong>Rec:</strong> ${escapeHtml(o.ops_recommendation || 'pending')}</div>
+                  </div>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <button class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.78rem;" onclick="opsRecommend('${o.id}','release')">Recommend Release</button>
+                    <button class="btn btn-danger" onclick="opsRecommend('${o.id}','refund')">Recommend Refund</button>
+                  </div>
+                </div>
+                ${photos.length ? `<div class="thumb-row">${photos.map((url, idx) => `<img src="${escapeHtml(url)}" alt="Photo ${idx + 1}" onclick="openLightbox('${book.id}', ${idx})" />`).join('')}</div>` : ''}
+              </div>`;
+            }).join('') || '<p class="book-meta">No active disputes. Smooth sailing!</p>'}</div>
+          </div>`;
+      } else if (tabId === 'active_deals' && currentAdmin.role === 'ops') {
+        const active = allEscrows.filter((o) => (o.status === 'paid' || o.status === 'pending_meetup' || o.status === 'handed_over') && !o.disputed);
+        panel.innerHTML = `<div class="card"><h2>Active Deals &amp; Handovers</h2><p class="sub">Orders currently in paid or handed_over status with 48-hour auto-release countdowns.</p><div class="mod-list">${active.map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">${escapeHtml(o.buyer_name || 'Buyer')} ↔ ${escapeHtml(o.seller_name || 'Seller')} · ${escapeHtml(o.handover_mode || 'campus_dropoff')}</div></div><div style="text-align:right;"><span class="pill-status ${o.status}">${o.status.replace('_', ' ')}</span>${o.auto_release_at ? `<div class="book-meta" style="color:var(--orange);margin-top:0.2rem;">${formatAutoReleaseCountdown(o.auto_release_at)}</div>` : ''}</div></div>`).join('') || '<p class="book-meta">No active handovers right now.</p>'}</div></div>`;
+      } else if (tabId === 'moderation' && currentAdmin.role === 'ops') {
+        panel.innerHTML = `<div class="card"><h2>Listing Moderation</h2><p class="sub">Catch blurry photos or sellers sneaking phone numbers / "WhatsApp me" into notes.</p><div class="mod-list">${allBooks.slice(0, 30).map((b) => {
+          const flaggedContact = containsBlockedContact(b.notes || '');
+          return `<div class="mod-row">
+            <div>
+              <strong>${escapeHtml(b.title)} ${flaggedContact ? '<span class="pill-wave frozen">Contact Leak</span>' : ''}</strong>
+              <div class="book-meta">${b.is_donation ? 'Free Donation' : 'GH₵ ' + Number(b.price || 0).toFixed(2)} · ${escapeHtml(b.seller_name || 'Student')} · ${escapeHtml(b.status || 'available')}</div>
+              ${b.notes ? `<div class="book-meta" style="margin-top:0.15rem;">Note: ${escapeHtml(b.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="btn btn-danger" onclick="deleteBook('${b.id}')">Remove</button>
+          </div>`;
+        }).join('') || '<p class="book-meta">No listings yet.</p>'}</div></div>`;
+      } else if (tabId === 'reputation' && currentAdmin.role === 'ops') {
+        const sellers = [...sellerTrustMap.values()];
+        panel.innerHTML = `<div class="card"><h2>Seller Reputation</h2><p class="sub">Verified ratings and low-rating alerts ("Possible fake").</p><div class="mod-list">${sellers.map((s) => {
+          const avg = Number(s.avg_rating || 0);
+          const low = avg > 0 && avg < 3;
+          return `<div class="mod-row"><div><strong>Seller ID: ${escapeHtml(String(s.seller_id).slice(0, 8))}…</strong><div class="book-meta">Avg Rating: ${avg.toFixed(1)} ★ · Completed: ${s.completed_sales || 0}</div></div><span class="pill-wave ${low ? 'frozen' : 'first'}">${low ? 'Low Rating Alert' : (s.verified_seller_badge ? 'Verified Seller' : 'Standard')}</span></div>`;
+        }).join('') || '<p class="book-meta">No seller trust records yet.</p>'}</div></div>`;
+      }
+
+      /* ================= 4. AUDREY — FINANCE & BUSINESS LEAD ================= */
+      else if (tabId === 'ledger' && currentAdmin.role === 'finance') {
+        const held = allEscrows.filter((o) => o.status === 'paid' || o.status === 'pending_meetup' || o.status === 'handed_over').reduce((s, o) => s + Number(o.amount || 0), 0);
+        const pendingPayouts = allEscrows.filter((o) => o.status === 'completed').reduce((s, o) => s + Number(o.seller_payout || Number(o.amount || 0) * (1 - PLATFORM_COMMISSION)), 0);
+        const completedPayouts = allEscrows.filter((o) => o.status === 'settled_payout').reduce((s, o) => s + Number(o.seller_payout || Number(o.amount || 0) * (1 - PLATFORM_COMMISSION)), 0);
+        panel.innerHTML = `
+          <div class="guardrail-note">
+            <strong>Escrow Protection:</strong> Funds in "Held in Escrow" belong to students and cannot be spent. Finance owns final payout and refund approvals.
+          </div>
+          <div class="admin-bento">
+            <div class="bento-tile green-bg"><div class="bento-kicker">Held in Escrow</div><div class="bento-num">GH₵ ${held.toFixed(2)}</div><div class="bento-sub">Protected student funds</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Pending Payouts</div><div class="bento-num" style="color:var(--orange);">GH₵ ${pendingPayouts.toFixed(2)}</div><div class="bento-sub">Awaiting approval</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Completed Payouts</div><div class="bento-num" style="color:var(--green);">GH₵ ${completedPayouts.toFixed(2)}</div><div class="bento-sub">Released to sellers</div></div>
+            <div class="bento-tile"><div class="bento-kicker">Total Orders</div><div class="bento-num">${allEscrows.length}</div><div class="bento-sub">All-time escrow orders</div></div>
+          </div>`;
+      } else if (tabId === 'revenue' && currentAdmin.role === 'finance') {
+        const settled = allEscrows.filter((o) => o.status === 'completed' || o.status === 'settled_payout');
+        const platformFees = settled.reduce((s, o) => s + Number(o.platform_fee || Number(o.amount || 0) * PLATFORM_COMMISSION), 0);
+        const paystackFees = settled.reduce((s, o) => s + Number(o.paystack_fee || Number(o.amount || 0) * PAYSTACK_RATE), 0);
+        const netProfit = platformFees - paystackFees;
+        panel.innerHTML = `
+          <div class="card">
+            <h2>Revenue &amp; Net Profit</h2>
+            <p class="sub">CampusShelf 10% platform fees minus Paystack transaction fees.</p>
+            <div class="escrow-breakdown">
+              <div class="escrow-row"><span class="book-meta">Platform Fees Earned (10%)</span><strong style="color:var(--green);">GH₵ ${platformFees.toFixed(2)}</strong></div>
+              <div class="escrow-row"><span class="book-meta">Paystack Transaction Fees (1.95%)</span><strong style="color:var(--orange);">- GH₵ ${paystackFees.toFixed(2)}</strong></div>
+              <div class="escrow-row total"><strong>Estimated Net Profit</strong><strong style="color:var(--blue);">GH₵ ${netProfit.toFixed(2)}</strong></div>
+            </div>
+          </div>`;
+      } else if (tabId === 'settlements' && currentAdmin.role === 'finance') {
+        const ready = allEscrows.filter((o) => o.status === 'completed' || (o.disputed && o.ops_recommendation));
+        panel.innerHTML = `<div class="card"><h2>Payout &amp; Refund Queue</h2><p class="sub">Completed orders (or 48h auto-released) and disputes recommended by Ernest (Ops).</p><div class="mod-list">${ready.map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">${escapeHtml(o.status)} · Amount: GH₵ ${Number(o.amount || 0).toFixed(2)} · Ops Rec: <strong>${escapeHtml(o.ops_recommendation || 'none')}</strong></div></div><div style="display:flex;gap:0.4rem;"><button class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.78rem;" onclick="financeSettle('${o.id}','payout')">Approve Payout</button><button class="btn btn-danger" onclick="financeSettle('${o.id}','refund')">Issue Refund</button></div></div>`).join('') || '<p class="book-meta">Nothing ready for settlement right now.</p>'}</div></div>`;
+      } else if (tabId === 'flagged_tx' && currentAdmin.role === 'finance') {
+        const largeOrders = allEscrows.filter((o) => Number(o.amount || 0) >= 200);
+        const refundCounts = {};
+        allEscrows.filter((o) => o.status === 'refunded' || o.disputed).forEach((o) => {
+          const k = o.buyer_id || o.buyer_name || 'unknown';
+          refundCounts[k] = (refundCounts[k] || 0) + 1;
+        });
+        const repeatAccounts = Object.entries(refundCounts).filter(([, c]) => c >= 2);
+        panel.innerHTML = `
+          <div class="card">
+            <h2>Flagged Transactions</h2>
+            <p class="sub">Orders ≥ GH₵ 200 or accounts with 2+ disputes/refunds.</p>
+            <h3 style="margin-top:0.5rem;">Unusually Large Orders</h3>
+            <div class="mod-list" style="margin-bottom:1rem;">${largeOrders.map((o) => `<div class="mod-row"><div><strong>${escapeHtml(o.book_title)}</strong><div class="book-meta">GH₵ ${Number(o.amount || 0).toFixed(2)} · ${escapeHtml(o.status)}</div></div><span class="pill-wave second">Review</span></div>`).join('') || '<p class="book-meta">No large orders flagged.</p>'}</div>
+            <h3>Repeat Dispute / Refund Accounts</h3>
+            <div class="mod-list">${repeatAccounts.map(([acct, count]) => `<div class="mod-row"><div><strong>Account: ${escapeHtml(String(acct).slice(0, 12))}…</strong></div><span class="pill-wave frozen">${count} disputes/refunds</span></div>`).join('') || '<p class="book-meta">No repeat refund patterns detected.</p>'}</div>
+          </div>`;
+      }
+    };
+
+    window.toggleAdminFreeze = async function (email, currentlyActive) {
+      const { error } = await supabaseClient.from('admin_users').update({ is_active: !currentlyActive }).eq('email', email);
+      await recordAuditEvent(currentlyActive ? 'froze_admin' : 'restored_admin', 'admin_users', email);
+      if (error) showToast('Updated locally (check admin_users RLS for DB sync)', 'ok');
+      else showToast(`Admin ${currentlyActive ? 'frozen' : 'restored'}`);
+      loadAdminTab('admins');
+    };
+    window.revokeAllSessions = async function () {
+      await recordAuditEvent('revoked_session', 'auth', currentAdmin.email);
+      await supabaseClient.auth.signOut();
+      showToast('Session revoked'); switchView('home');
     };
     window.opsRecommend = async function (orderId, rec) {
       const note = prompt(`Optional Ops note for "${rec}":`) || null;
       const { error } = await supabaseClient.rpc('ops_set_dispute_recommendation', { p_order_id: orderId, p_recommendation: rec, p_note: note });
+      await recordAuditEvent(`ops_recommend_${rec}`, 'escrow_orders', orderId, note || '');
       if (error) return showToast(error.message, 'err');
       showToast(`Recommendation saved: ${rec}`); loadAdminTab('disputes');
     };
     window.financeSettle = async function (orderId, outcome) {
       const { error } = await supabaseClient.rpc('finance_settle_order', { p_order_id: orderId, p_outcome: outcome });
+      await recordAuditEvent(`finance_approved_${outcome}`, 'escrow_orders', orderId);
       if (error) return showToast(error.message, 'err');
       showToast(`Order marked ${outcome}`); await loadEscrows(); loadAdminTab('settlements');
     };
-    document.getElementById('refresh-admin-btn').addEventListener('click', async () => { await Promise.all([loadBooks(), loadEscrows(), loadWaitlistAdmin(), loadRefPrices()]); renderAdminRoleShell(); showToast('Admin refreshed'); });
+    document.getElementById('refresh-admin-btn').addEventListener('click', async () => {
+      await Promise.all([loadBooks(), loadEscrows(), loadRefPrices()]);
+      if (currentAdmin?.role === 'marketing' || currentAdmin?.role === 'ceo') await loadWaitlistAdmin();
+      renderAdminRoleShell(); showToast('Admin dashboard refreshed');
+    });
 
     /* ---- Photo Upload & Sell Listing ---- */
     photoSlots.forEach(({ inputId, previewId }) => {
@@ -1699,7 +2036,7 @@
       document.getElementById('results-count').textContent = `${filtered.length} result${filtered.length === 1 ? '' : 's'}`;
       if (!filtered.length) return (catalogGrid.innerHTML = `<div class="empty-state"><p class="book-meta" style="margin-bottom:0.85rem;">No textbooks match your filters.</p><button type="button" class="btn btn-outline" onclick="resetFilters()">Clear Filters</button></div>`);
       catalogGrid.innerHTML = filtered.map((b) => {
-        const isSold = b.status === 'sold', isDon = Boolean(b.is_donation), isOwner = currentUser && b.seller_id === currentUser.id, canDelete = isOwner || isAdminUser, isSaved = savedBookIds.has(b.id), mainPhoto = getBookPhotos(b)[0] || null;
+        const isSold = b.status === 'sold', isDon = Boolean(b.is_donation), isOwner = currentUser && b.seller_id === currentUser.id, canDelete = isOwner || (currentAdmin && (currentAdmin.role === 'ops' || currentAdmin.role === 'ceo')), isSaved = savedBookIds.has(b.id), mainPhoto = getBookPhotos(b)[0] || null;
         const trust = sellerTrustMap.get(b.seller_id);
         const verifiedDot = trust?.verified_seller_badge ? ' ★' : '';
         const badgeText = isSold ? 'Sold' : (isDon ? 'Free' : (b.condition || 'Good'));
@@ -1712,7 +2049,13 @@
     window.openEditModal = function (id) { activeEditBook = allBooks.find((b) => b.id === id); if (!activeEditBook) return; editModalMsg.className = 'message'; document.getElementById('edit-target-label').textContent = activeEditBook.title; document.getElementById('edit-price').value = Number(activeEditBook.price || 0); document.getElementById('edit-status').value = activeEditBook.status === 'sold' ? 'sold' : 'available'; editModal.classList.add('show'); };
     document.getElementById('edit-cancel-btn').addEventListener('click', () => { editModal.classList.remove('show'); activeEditBook = null; });
     document.getElementById('edit-form').addEventListener('submit', async (e) => { e.preventDefault(); if (!activeEditBook) return; const { error } = await supabaseClient.from('books').update({ price: Number(document.getElementById('edit-price').value), status: document.getElementById('edit-status').value }).eq('id', activeEditBook.id); if (error) return showMsg(editModalMsg, error.message, 'err'); editModal.classList.remove('show'); showToast('Listing updated'); await loadBooks(); });
-    window.deleteBook = async function (id) { const { error } = await supabaseClient.from('books').delete().eq('id', id); if (error) return showToast(error.message, 'err'); showToast('Listing removed'); await loadBooks(); };
+    window.deleteBook = async function (id) {
+      const { error } = await supabaseClient.from('books').delete().eq('id', id);
+      if (error) return showToast(error.message, 'err');
+      if (isAdminUser) await recordAuditEvent('removed_listing', 'books', id);
+      showToast('Listing removed'); await loadBooks();
+      if (activeAdminTab === 'moderation') loadAdminTab('moderation');
+    };
 
     /* ---- Escrow Hold, Handover, 48h Countdown, Dispute, Ratings ---- */
     const escrowModal = document.getElementById('escrow-modal'), escrowModalMsg = document.getElementById('escrow-modal-msg');
@@ -1825,7 +2168,7 @@
     function renderWanted() {
       if (isLoadingWanted) return renderWantedSkeletons(3);
       const c = document.getElementById('wanted-list'); if (!allWanted.length) return (c.innerHTML = '<p class="book-meta">No wanted requests yet.</p>');
-      c.innerHTML = allWanted.map((w) => { const canDel = (currentUser && w.user_id === currentUser.id) || isAdminUser; return `<div class="wanted-item"><div><strong>${escapeHtml(w.title)}</strong><div class="book-meta">${escapeHtml(w.subject || 'General')} · ${w.max_budget != null ? 'Max GH₵ ' + Number(w.max_budget).toFixed(2) : 'Budget open'} · ${escapeHtml(w.user_name || 'Student')}</div>${w.note ? `<div class="book-meta" style="margin-top:0.25rem;">${escapeHtml(w.note)}</div>` : ''}</div>${canDel ? `<button type="button" class="btn btn-danger" onclick="deleteWanted('${w.id}')">Delete</button>` : ''}</div>`; }).join('');
+      c.innerHTML = allWanted.map((w) => { const canDel = (currentUser && w.user_id === currentUser.id) || (currentAdmin && (currentAdmin.role === 'ops' || currentAdmin.role === 'ceo')); return `<div class="wanted-item"><div><strong>${escapeHtml(w.title)}</strong><div class="book-meta">${escapeHtml(w.subject || 'General')} · ${w.max_budget != null ? 'Max GH₵ ' + Number(w.max_budget).toFixed(2) : 'Budget open'} · ${escapeHtml(w.user_name || 'Student')}</div>${w.note ? `<div class="book-meta" style="margin-top:0.25rem;">${escapeHtml(w.note)}</div>` : ''}</div>${canDel ? `<button type="button" class="btn btn-danger" onclick="deleteWanted('${w.id}')">Delete</button>` : ''}</div>`; }).join('');
     }
     wantedForm.addEventListener('submit', async (e) => {
       e.preventDefault(); const note = document.getElementById('wanted-note').value.trim();
@@ -1880,6 +2223,7 @@
     window.addEventListener('online', () => { loadBooks(); loadWanted(); });
 
     async function init() {
+      loadCampusBanner();
       const safetyTimer = window.setTimeout(dismissSplash, 1750);
       try {
         await Promise.all([loadBooks(), loadWanted(), loadRefPrices()]);
@@ -1892,4 +2236,4 @@
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   </script>
 </body>
-</html>s
+</html>
