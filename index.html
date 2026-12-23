@@ -930,6 +930,19 @@
       </div>
     </section>
   </main>
+  <div id="profile-section" class="card hidden">
+  <div class="profile-bar">
+    <div>
+      <h2 id="user-name" style="margin-bottom:0.2rem;">Student</h2>
+      <div class="book-meta" id="user-meta"></div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" id="logout-btn" class="btn btn-danger">Log Out</button>
+      <button type="button" id="delete-account-btn" class="btn btn-outline">Delete Account</button>
+    </div>
+  </div>
+  <div id="delete-account-status" class="book-meta" style="margin-top:0.6rem; color:#dc2626;"></div>
+</div>
 
   <!-- Centered 4-Tab + More Dock -->
   <div class="bottom-dock-wrap">
@@ -1459,6 +1472,55 @@
       if (error) { showToast(error.message, 'err'); showMsg(m, error.message, 'err'); } else { showToast('Signed in!'); switchView('home'); }
     });
     document.getElementById('logout-btn').addEventListener('click', async () => { await supabaseClient.auth.signOut(); showToast('Logged out'); showAuthMode('welcome'); switchView('home'); });
+    const deleteAccountBtn = document.getElementById("delete-account-btn");
+const deleteAccountStatus = document.getElementById("delete-account-status");
+
+deleteAccountBtn?.addEventListener("click", async () => {
+  if (deleteAccountStatus) deleteAccountStatus.textContent = "";
+
+  const typed = prompt(
+    "This permanently deletes the account you are currently logged into and hides your active listings.\n\nType DELETE to confirm:"
+  );
+  if (typed !== "DELETE") return;
+
+  deleteAccountBtn.disabled = true;
+  const originalText = deleteAccountBtn.textContent;
+  deleteAccountBtn.textContent = "Deleting...";
+
+  try {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !session?.access_token) {
+      throw new Error("You are not logged in.");
+    }
+
+    const res = await fetch(
+      "https://oqaxykwodvkxwivtrhmn.supabase.co/functions/v1/delete-account",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to delete account.");
+    }
+
+    await supabase.auth.signOut();
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
+  } catch (err) {
+    if (deleteAccountStatus) {
+      deleteAccountStatus.textContent = err.message || "Something went wrong.";
+    }
+    deleteAccountBtn.disabled = false;
+    deleteAccountBtn.textContent = originalText;
+  }
+});
     document.getElementById('waitlist-form').addEventListener('submit', async (e) => {
       e.preventDefault(); const m = document.getElementById('waitlist-message'), b = document.getElementById('wl-submit');
       b.disabled = true; b.textContent = 'Reserving spot...';
