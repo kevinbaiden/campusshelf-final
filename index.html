@@ -14,6 +14,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://js.paystack.co/v2/inline.js"></script>
+
   <style>
     :root {
       --bg: #F2F2F7;
@@ -585,6 +586,19 @@
     }
     .footer-legal-links button {
       background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.8rem; cursor: pointer; padding: 0;
+    }
+    .founding-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      vertical-align: middle;
+      margin-left: 0.35rem;
     }
   </style>
 </head>
@@ -1351,7 +1365,8 @@
       { inputId: 'book-photo-spine', previewId: 'preview-spine', tag: 'spine' }
     ];
 
-    let currentUser = null, currentAdmin = null, isAdminUser = false;
+    let currentUser = null, currentAdmin = null, isAdminUser = false, currentUserIsFounding = false;
+    let foundingEmails = new Set();
     let allBooks = [], allWanted = [], allEscrows = [], adminWaitlistRows = [], refPrices = [], sellerTrustMap = new Map();
     let localAdminOverrides = [];
     let selectedConditionTags = new Set();
@@ -1824,7 +1839,24 @@
         }
 
         const meta = currentUser.user_metadata || {};
-        document.getElementById('user-name').textContent = meta.full_name || currentAdmin?.name || 'Student';
+        // Check First 40 (Wave 1) Founding Member status
+        currentUserIsFounding = Boolean(meta.is_founding_member || foundingEmails.has(emailLower));
+        if (!currentUserIsFounding) {
+          try {
+            const { data: wlRow } = await supabaseClient
+              .from('waitlist')
+              .select('is_first_40')
+              .eq('email', emailLower)
+              .eq('is_first_40', true)
+              .maybeSingle();
+            if (wlRow?.is_first_40) {
+              currentUserIsFounding = true;
+              foundingEmails.add(emailLower);
+            }
+          } catch {}
+        }
+        const displayName = meta.full_name || currentAdmin?.name || 'Student';
+        document.getElementById('user-name').innerHTML = `${escapeHtml(displayName)}${currentUserIsFounding ? ' <span class="founding-badge">★ Founding Member</span>' : ''}`;
         document.getElementById('user-meta').textContent = `${currentUser.email}${meta.campus ? ' · ' + meta.campus : ''}`;
         roleBadge.textContent = isAdminUser ? `${currentAdmin.role}` : 'student';
         roleBadge.className = `role-badge ${isAdminUser ? currentAdmin.role : ''}`;
@@ -1842,6 +1874,7 @@
         if (isAdminUser && (currentAdmin.role === 'marketing' || currentAdmin.role === 'ceo')) loadWaitlistAdmin();
         loadEscrows(); loadSwaps(); loadNotifications(); subscribeNotifications();
       } else {
+        currentUserIsFounding = false;
         roleBadge.classList.add('hidden');
         document.getElementById('more-admin-tile')?.classList.add('hidden');
         allNotifications = []; if (notifChannel) { supabaseClient.removeChannel(notifChannel); notifChannel = null; } renderNotifications();
@@ -2293,9 +2326,11 @@
         const isSold = b.status === 'sold', isDon = Boolean(b.is_donation), isOwner = currentUser && b.seller_id === currentUser.id, canDelete = isOwner || (currentAdmin && (currentAdmin.role === 'ops' || currentAdmin.role === 'ceo')), isSaved = savedBookIds.has(b.id), mainPhoto = getBookPhotos(b)[0] || null;
         const trust = sellerTrustMap.get(b.seller_id);
         const verifiedDot = trust?.verified_seller_badge ? ' ★' : '';
+        const isFoundingSeller = Boolean(b.is_founding_member || trust?.is_founding_member || (isOwner && currentUserIsFounding) || foundingEmails.has((b.seller_email || '').toLowerCase()));
+        const foundingBadgeHtml = isFoundingSeller ? '<span class="founding-badge">Founding</span>' : '';
         const badgeText = isSold ? 'Sold' : (isDon ? 'Free' : (b.condition || 'Good'));
         const badgeClass = isSold ? 'sold' : (isDon ? 'donation' : (b.condition === 'Like New' ? 'like-new' : ''));
-        return `<article class="book-card"><div class="book-cover" onclick="openLightbox('${b.id}', 0)">${mainPhoto ? `<img src="${escapeHtml(mainPhoto)}" alt="${escapeHtml(b.title)}" />` : `<span>${escapeHtml(b.title)}</span>`}<span class="card-badge ${badgeClass}">${escapeHtml(badgeText)}</span><button type="button" class="save-icon-btn ${isSaved ? 'saved' : ''}" aria-label="Save book" onclick="toggleSaveBook(event, '${b.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></button>${!isOwner && !isSold ? `<button type="button" class="quick-add-btn" aria-label="Quick actions" onclick="openBookActionSheet(event, '${b.id}')">+</button>` : ''}</div><div class="book-body"><div class="book-title">${escapeHtml(b.title)}</div><div class="book-price">${isDon ? 'Free' : 'GH₵ ' + Number(b.price || 0).toFixed(2)}</div><div class="book-sub">${escapeHtml(b.subject || 'General')} · ${escapeHtml(b.seller_name || 'Student')}${verifiedDot}</div>${canDelete ? `<div class="owner-mini-actions">${isOwner ? `<button type="button" class="mini-btn" onclick="openEditModal('${b.id}')">Edit</button>` : ''}<button type="button" class="mini-btn del" onclick="deleteBook('${b.id}')">${isAdminUser && !isOwner ? 'Remove' : 'Delete'}</button></div>` : ''}</div></article>`;
+        return `<article class="book-card"><div class="book-cover" onclick="openLightbox('${b.id}', 0)">${mainPhoto ? `<img src="${escapeHtml(mainPhoto)}" alt="${escapeHtml(b.title)}" />` : `<span>${escapeHtml(b.title)}</span>`}<span class="card-badge ${badgeClass}">${escapeHtml(badgeText)}</span><button type="button" class="save-icon-btn ${isSaved ? 'saved' : ''}" aria-label="Save book" onclick="toggleSaveBook(event, '${b.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></button>${!isOwner && !isSold ? `<button type="button" class="quick-add-btn" aria-label="Quick actions" onclick="openBookActionSheet(event, '${b.id}')">+</button>` : ''}</div><div class="book-body"><div class="book-title">${escapeHtml(b.title)}</div><div class="book-price">${isDon ? 'Free' : 'GH₵ ' + Number(b.price || 0).toFixed(2)}</div><div class="book-sub">${escapeHtml(b.subject || 'General')} · ${escapeHtml(b.seller_name || 'Student')}${verifiedDot}${foundingBadgeHtml}</div>${canDelete ? `<div class="owner-mini-actions">${isOwner ? `<button type="button" class="mini-btn" onclick="openEditModal('${b.id}')">Edit</button>` : ''}<button type="button" class="mini-btn del" onclick="deleteBook('${b.id}')">${isAdminUser && !isOwner ? 'Remove' : 'Delete'}</button></div>` : ''}</div></article>`;
       }).join('');
     }
 
