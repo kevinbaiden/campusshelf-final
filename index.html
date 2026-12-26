@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +14,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://js.paystack.co/v2/inline.js"></script>
-
   <style>
     :root {
       --bg: #F2F2F7;
@@ -536,6 +534,58 @@
     .notif-item-title { font-size: 0.86rem; font-weight: 700; color: var(--text); }
     .notif-item-body { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
     .notif-item-time { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
+
+    /* Legal Modals (Terms & Privacy) */
+    .legal-backdrop {
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.58);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 1rem; z-index: 95;
+    }
+    .legal-backdrop.show { display: flex; }
+    .legal-dialog {
+      background: var(--surface); width: 100%; max-width: 640px; max-height: 85vh;
+      border-radius: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+      display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--divider);
+      animation: viewEnter 0.26s var(--ease-ios) both;
+    }
+    .legal-header {
+      padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--divider);
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .legal-header h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .legal-subtitle { margin: 0.15rem 0 0; font-size: 0.82rem; color: var(--muted); }
+    .legal-close {
+      background: transparent; border: none; font-size: 1.45rem; line-height: 1;
+      color: var(--muted); cursor: pointer; padding: 0.25rem 0.45rem; border-radius: 8px;
+    }
+    .legal-close:hover { background: var(--surface-subtle); color: var(--text); }
+    .legal-body {
+      padding: 1.25rem 1.4rem; overflow-y: auto; font-size: 0.92rem; color: var(--text); line-height: 1.58;
+    }
+    .legal-body h3 { margin: 1.1rem 0 0.35rem; font-size: 0.98rem; font-weight: 700; color: var(--text); }
+    .legal-body h3:first-child { margin-top: 0; }
+    .legal-body p { margin: 0 0 0.7rem; color: var(--muted); }
+    .legal-body ul { margin: 0 0 0.7rem; color: var(--muted); padding-left: 1.2rem; }
+    .legal-body li { margin-bottom: 0.3rem; }
+    .legal-callout {
+      background: var(--surface-subtle); border: 1px solid var(--divider); border-left: 4px solid var(--blue);
+      padding: 0.85rem 1rem; border-radius: 10px; margin: 0.7rem 0; font-size: 0.88rem; color: var(--text);
+    }
+    .legal-footer {
+      padding: 0.9rem 1.4rem; border-top: 1px solid var(--divider);
+      display: flex; justify-content: flex-end; gap: 0.6rem; background: var(--surface-subtle);
+    }
+    .legal-link-btn {
+      background: none; border: none; color: var(--text); font-weight: 600;
+      font-size: inherit; font-family: inherit; text-decoration: underline; cursor: pointer; padding: 0;
+    }
+    .footer-legal-links {
+      margin-top: 0.4rem; display: inline-flex; gap: 0.5rem; align-items: center; justify-content: center; flex-wrap: wrap;
+    }
+    .footer-legal-links button {
+      background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.8rem; cursor: pointer; padding: 0;
+    }
   </style>
 </head>
 <body>
@@ -799,6 +849,13 @@
 
     <!-- WAITLIST -->
     <section id="view-waitlist" class="view-panel">
+      <div class="escrow-breakdown" style="margin-bottom: 1.1rem;">
+  <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--blue); margin-bottom:0.2rem;">
+    First 40 (Wave 1) Perks
+  </div>
+  <div class="book-meta">• <strong>Founding Member badge</strong> on your profile &amp; listings</div>
+  <div class="book-meta">• <strong>48-hour early access</strong> to new listings &amp; free donations</div>
+</div>
       <div class="card">
         <h2>Join the First 40 Waitlist</h2>
         <p class="sub">First 40 students unlock Wave 1 early access; 41+ queue for Wave 2.</p>
@@ -863,7 +920,7 @@
             </div>
             <div class="auth-footer-note">
               <div>Already a member? <button type="button" class="inline-link" onclick="showAuthMode('login')">Log In</button></div>
-              <div class="auth-terms">By continuing you agree to our <span>Terms</span> and <span>Privacy</span></div>
+              <div class="auth-terms">By continuing you agree to our <button type="button" class="legal-link-btn" onclick="openTermsModal()">Terms</button> and <button type="button" class="legal-link-btn" onclick="openPrivacyModal()">Privacy</button></div>
             </div>
           </div>
 
@@ -913,7 +970,7 @@
                   <div class="escrow-row"><span class="book-meta">Campus</span><strong id="confirm-signup-campus">—</strong></div>
                   <div class="escrow-row"><span class="book-meta">Email</span><strong id="confirm-signup-email">—</strong></div>
                 </div>
-                <div class="auth-terms" style="text-align:center;">By continuing you agree to our <span>Terms</span> and <span>Privacy</span></div>
+                <div class="auth-terms" style="text-align:center;">By continuing you agree to our <button type="button" class="legal-link-btn" onclick="openTermsModal()">Terms</button> and <button type="button" class="legal-link-btn" onclick="openPrivacyModal()">Privacy</button></div>
                 <div class="step-nav"><button type="button" class="btn btn-outline" onclick="goSignupStep(3)">← Back</button><button type="submit" class="btn btn-primary">Create Account</button></div>
               </div>
             </form>
@@ -994,8 +1051,216 @@
     </div>
   </div>
   <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <footer>CampusShelf Ghana · Student Textbook Exchange</footer>
 
+  <footer>
+    <div>CampusShelf Ghana · Student Textbook Exchange</div>
+    <div class="footer-legal-links">
+      <button type="button" onclick="openTermsModal()">Terms &amp; Conditions</button>
+      <span>·</span>
+      <button type="button" onclick="openPrivacyModal()">Privacy Policy</button>
+    </div>
+  </footer>
+
+  <!-- Terms & Conditions Modal -->
+  <div
+    id="termsModal"
+    class="legal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="termsModalTitle"
+    onclick="if (event.target === this) closeTermsModal();"
+  >
+    <div class="legal-dialog">
+      <div class="legal-header">
+        <div>
+          <h2 id="termsModalTitle">CampusShelf Terms &amp; Conditions</h2>
+          <p class="legal-subtitle">Last updated: December 2026</p>
+        </div>
+        <button
+          type="button"
+          class="legal-close"
+          aria-label="Close Terms & Conditions"
+          onclick="closeTermsModal()"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="legal-body">
+        <h3>1. Who We Are &amp; Scope</h3>
+        <p>
+          CampusShelf is a student marketplace Progressive Web App designed to help
+          Senior High School (SHS) students and families buy, sell, or donate used
+          textbooks and study materials. By creating an account or using CampusShelf,
+          you agree to these Terms &amp; Conditions.
+        </p>
+
+        <h3>2. Eligibility &amp; Accounts</h3>
+        <ul>
+          <li>You must provide accurate profile information (name, email, and school/campus details) and keep your login credentials secure.</li>
+          <li>One person should maintain their own account; impersonation or sharing accounts to bypass bans is not allowed.</li>
+          <li>You may request account deletion from your profile settings, subject to any active escrow orders, disputes, or required financial/audit records.</li>
+        </ul>
+
+        <h3>3. Books-Only Rule &amp; Prohibited Items</h3>
+        <ul>
+          <li>CampusShelf is strictly for <strong>academic books and study materials</strong> (textbooks, workbooks, revision guides, and approved donations).</li>
+          <li>Uploading photos of unrelated items, spam, counterfeit/pirated copies, or explicit/NSFW content is prohibited. Listings may be blocked, removed, or sent to admin review automatically or manually.</li>
+        </ul>
+
+        <h3>4. Ownership &amp; No Legal Involvement in Stolen Books</h3>
+        <div class="legal-callout">
+          <strong>User Ownership &amp; Stolen Goods Disclaimer:</strong> CampusShelf
+          operates solely as an online venue/facilitator connecting buyers and sellers.
+          CampusShelf does not own, inspect, authenticate, or take legal title to any
+          books listed on the platform, and is not a party to the underlying sale
+          between users.
+        </div>
+        <p>
+          By listing a book, you confirm that you are the lawful owner (or have clear
+          permission from the owner) and that the book is <strong>not stolen,
+          misappropriated, or unauthorized school-issued property</strong>. CampusShelf
+          has no liability for claims, losses, or legal disputes involving stolen or
+          misrepresented items. If a book is reported as stolen or disputed, CampusShelf
+          may remove the listing, freeze escrow payouts during review, suspend or ban
+          accounts, and cooperate with school authorities or law enforcement where
+          required by law.
+        </p>
+
+        <h3>5. Listings, Pricing &amp; Condition</h3>
+        <ul>
+          <li>Sellers must accurately describe the edition, condition, markings, missing pages, and whether a listing is a sale or donation.</li>
+          <li>Prices, fees, and totals shown at checkout reflect the terms of that transaction at the time of order.</li>
+        </ul>
+
+        <h3>6. Escrow, Handovers &amp; Disputes</h3>
+        <ul>
+          <li>Where escrow is used, funds are held according to the order flow until handover/confirmation rules are met.</li>
+          <li>Both buyers and sellers agree to use accurate handover details/codes and meet in safe, visible campus locations.</li>
+          <li>If a dispute is raised, CampusShelf admins may pause release, review order metadata/flags, and make a moderation decision based on available records.</li>
+        </ul>
+
+        <h3>7. Moderation, Suspension &amp; Changes</h3>
+        <ul>
+          <li>Admins may remove listings, flag accounts, restrict features, or terminate accounts that violate these Terms or harm other students.</li>
+          <li>We may update these Terms as CampusShelf evolves; continuing to use the app after updates means you accept the revised Terms.</li>
+        </ul>
+
+        <h3>8. Contact</h3>
+        <p>
+          For support, takedown or stolen-book reports, or account questions, reach out
+          through your official CampusShelf support contact or admin channel.
+        </p>
+      </div>
+
+      <div class="legal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeTermsModal()">Close</button>
+        <button type="button" class="btn btn-primary" onclick="closeTermsModal()">I Understand</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy Modal -->
+  <div
+    id="privacyModal"
+    class="legal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="privacyModalTitle"
+    onclick="if (event.target === this) closePrivacyModal();"
+  >
+    <div class="legal-dialog">
+      <div class="legal-header">
+        <div>
+          <h2 id="privacyModalTitle">CampusShelf Privacy Policy</h2>
+          <p class="legal-subtitle">Last updated: December 2026</p>
+        </div>
+        <button
+          type="button"
+          class="legal-close"
+          aria-label="Close Privacy Policy"
+          onclick="closePrivacyModal()"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="legal-body">
+        <h3>1. Information We Collect</h3>
+        <ul>
+          <li><strong>Account info:</strong> Your name, email address, and school/campus details provided when you sign up or update your profile.</li>
+          <li><strong>Listings &amp; uploads:</strong> Book titles, subjects, prices, descriptions, condition notes, and photos you upload for listings or donations.</li>
+          <li><strong>Orders &amp; escrow metadata:</strong> Order IDs, buyer/seller names, meetup spots, handover codes/modes, payment references, and transaction status.</li>
+          <li><strong>Notifications &amp; moderation logs:</strong> In-app alerts (including admin notifications for new signups), moderation flags, and basic security/audit records.</li>
+        </ul>
+
+        <h3>2. How We Use Your Information</h3>
+        <ul>
+          <li>To create and manage your account and let you sign in securely.</li>
+          <li>To display textbook listings, match buyers and sellers, and run escrow handovers and disputes.</li>
+          <li>To enforce our books-only rule, prevent fraud or scams, and review reported listings.</li>
+          <li>To send in-app notifications about orders, disputes, and platform activity (including alerting admins when new users register).</li>
+        </ul>
+
+        <h3>3. Services That Process Data</h3>
+        <p>
+          CampusShelf relies on trusted third-party infrastructure to operate. Depending on
+          the features you use, your data may be processed by:
+        </p>
+        <ul>
+          <li><strong>Supabase</strong> — for authentication, database storage, image storage, and serverless Edge Functions.</li>
+          <li><strong>Paystack</strong> (where enabled) — to process payments and escrow fees. CampusShelf does not store your full card or mobile money PIN details.</li>
+          <li><strong>Automated moderation tools</strong> (if enabled) — to check uploaded listing photos to ensure they show books and comply with safety rules.</li>
+        </ul>
+
+        <h3>4. Data Retention &amp; Account Deletion</h3>
+        <ul>
+          <li>You can request to delete your account from your profile settings, provided you have no unresolved escrow orders or active disputes.</li>
+          <li>When your account is deleted, your login is removed and active listings are cleared or hidden. Certain completed financial, escrow, or moderation/audit records may be retained where needed for accounting, dispute resolution, or legal compliance.</li>
+        </ul>
+
+        <h3>5. Your Rights &amp; Ghana Data Protection</h3>
+        <div class="legal-callout">
+          CampusShelf aims to handle personal data in line with the principles of
+          Ghana's <strong>Data Protection Act, 2012 (Act 843)</strong> — collecting only
+          what is needed, keeping it reasonably secure, and being transparent about how
+          it is used.
+        </div>
+        <p>
+          You may request access to, correction of, or deletion of your personal
+          information (subject to the exceptions above) by contacting CampusShelf support.
+        </p>
+
+        <h3>6. Campus Meetup Safety</h3>
+        <p>
+          Please protect your privacy in real life: meet buyers or sellers in visible,
+          well-lit campus locations, and avoid sharing passwords, mobile money PINs,
+          government IDs, or home addresses with other users.
+        </p>
+
+        <h3>7. Updates &amp; Contact</h3>
+        <p>
+          We may update this Privacy Policy as CampusShelf grows. Continued use of the
+          app after an update means you acknowledge the revised policy. For privacy
+          questions or data requests, reach out through your official CampusShelf
+          support contact or admin channel.
+        </p>
+      </div>
+
+      <div class="legal-footer">
+        <button type="button" class="btn btn-outline" onclick="closePrivacyModal()">Close</button>
+        <button type="button" class="btn btn-primary" onclick="closePrivacyModal()">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.openTermsModal = () => { document.getElementById("termsModal")?.classList.add("show"); document.body.style.overflow = "hidden"; };
+    window.closeTermsModal = () => { document.getElementById("termsModal")?.classList.remove("show"); document.body.style.overflow = ""; };
+    window.openPrivacyModal = () => { document.getElementById("privacyModal")?.classList.add("show"); document.body.style.overflow = "hidden"; };
+    window.closePrivacyModal = () => { document.getElementById("privacyModal")?.classList.remove("show"); document.body.style.overflow = ""; };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeTermsModal(); closePrivacyModal(); } });
+  </script>
   <script>
     const SUPABASE_URL = 'https://oqaxykwodvkxwivtrhmn.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_bxG65n1VrI0MgIDUFGrQ4g_9B7-MNoR';
@@ -1467,54 +1732,54 @@
     });
     document.getElementById('logout-btn').addEventListener('click', async () => { await supabaseClient.auth.signOut(); showToast('Logged out'); showAuthMode('welcome'); switchView('home'); });
     const deleteAccountBtn = document.getElementById("delete-account-btn");
-const deleteAccountStatus = document.getElementById("delete-account-status");
+    const deleteAccountStatus = document.getElementById("delete-account-status");
 
-deleteAccountBtn?.addEventListener("click", async () => {
-  if (deleteAccountStatus) deleteAccountStatus.textContent = "";
+    deleteAccountBtn?.addEventListener("click", async () => {
+      if (deleteAccountStatus) deleteAccountStatus.textContent = "";
 
-  const typed = prompt(
-    "This permanently deletes the account you are currently logged into and hides your active listings.\n\nType DELETE to confirm:"
-  );
-  if (typed !== "DELETE") return;
+      const typed = prompt(
+        "This permanently deletes the account you are currently logged into and hides your active listings.\n\nType DELETE to confirm:"
+      );
+      if (typed !== "DELETE") return;
 
-  deleteAccountBtn.disabled = true;
-  const originalText = deleteAccountBtn.textContent;
-  deleteAccountBtn.textContent = "Deleting...";
+      deleteAccountBtn.disabled = true;
+      const originalText = deleteAccountBtn.textContent;
+      deleteAccountBtn.textContent = "Deleting...";
 
-  try {
-    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError || !session?.access_token) {
-      throw new Error("You are not logged in.");
-    }
+      try {
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError || !session?.access_token) {
+          throw new Error("You are not logged in.");
+        }
 
-    const res = await fetch(
-      "https://oqaxykwodvkxwivtrhmn.supabase.co/functions/v1/delete-account",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          "Content-Type": "application/json",
-        },
+        const res = await fetch(
+          "https://oqaxykwodvkxwivtrhmn.supabase.co/functions/v1/delete-account",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to delete account.");
+        }
+
+        await supabaseClient.auth.signOut();
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.reload();
+      } catch (err) {
+        if (deleteAccountStatus) {
+          deleteAccountStatus.textContent = err.message || "Something went wrong.";
+        }
+        deleteAccountBtn.disabled = false;
+        deleteAccountBtn.textContent = originalText;
       }
-    );
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || "Failed to delete account.");
-    }
-
-    await supabaseClient.auth.signOut();
-    localStorage.clear();
-    sessionStorage.clear();
-    window.location.reload();
-  } catch (err) {
-    if (deleteAccountStatus) {
-      deleteAccountStatus.textContent = err.message || "Something went wrong.";
-    }
-    deleteAccountBtn.disabled = false;
-    deleteAccountBtn.textContent = originalText;
-  }
-});
+    });
     document.getElementById('waitlist-form').addEventListener('submit', async (e) => {
       e.preventDefault(); const m = document.getElementById('waitlist-message'), b = document.getElementById('wl-submit');
       b.disabled = true; b.textContent = 'Reserving spot...';
